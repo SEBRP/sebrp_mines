@@ -8,22 +8,29 @@ MineSweeper.Playing = {}
 
 function MineSweeper:CreateField(w, h, percentage_mines)
     if not isnumber(w) or w < 1 then
+        print("MineSweeper: Invalid width")
         return
     end
 
     if not isnumber(h) or h < 1 then
+        print("MineSweeper: Invalid height")
         return
     end
 
     if not isnumber(percentage_mines) or percentage_mines < 0.01 or percentage_mines > 0.8 then
+        print("MineSweeper: Invalid percentage_mines")
         return
     end
 
     local f = {}
     f.w = w - 1
     f.h = h - 1
-    f.mines = math.Round(w * h * percentage_mines)
     f.field = {}
+    f.mines = math.Round(w * h * percentage_mines)
+
+    if f.mines < 1 then
+        f.mines = 1
+    end
 
     for i = 0, f.w do
         f.field[i] = {}
@@ -33,7 +40,7 @@ function MineSweeper:CreateField(w, h, percentage_mines)
     end
 
     local counter = 0
-    while (counter <= f.mines) do
+    while (counter < f.mines) do
         local x = math.random(0, f.w)
         local y = math.random(0, f.h)
         if (f.field[x][y] == 0) then
@@ -142,7 +149,11 @@ end)
 concommand.Add("minesweeper_play", function(ply, cmd, args, argSTR)
 
     if not IsValid(ply) then
-        PrintTable(MineSweeper:CreateField(34, 16, 0.19))
+        if #args == 3 then
+            PrintTable(MineSweeper:CreateField(tonumber(args[1]), tonumber(args[2]), tonumber(args[3])))
+        else
+            PrintTable(MineSweeper:CreateField(34, 16, 0.19))
+        end
         return
     end
 

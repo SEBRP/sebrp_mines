@@ -16,8 +16,9 @@ Api:
         "Minesweeper:Lost":  ply , gameid, fieldinfo (table with all informations)
         "Minesweeper:ClosedUI": ply, gameid // only called if player closes an running game
     - Clientside
-        "Minesweeper:ClosedUI": gameid
-        "Minesweeper:Lost": gameid, {mines, width, height}, duration // how long was the game played
         "Minesweeper:OpenGame": {width, height, mines, gameid}
-        "Minesweeper:CloseGame": gameid, bomb_x, bomb_y
         "Minesweeper:Click": gameid, value // number from 0 to 8
+        "Minesweeper:Lost": gameid, {mines, width, height}, duration // how long was the game played
+        "Minesweeper:CloseGame": gameid, bomb_x, bomb_y
+        "Minesweeper:ClosedUI": gameid
+        "Minesweeper:Win": gameid, {mines, width, height}, duration

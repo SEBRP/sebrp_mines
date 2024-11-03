@@ -15,10 +15,13 @@ function PANEL:Init()
     self.header = vgui.Create("EditablePanel", self)
     self.header:Dock(TOP)
     self.header:SetTall(50)
+    self.header.Paint = function(pnl, w, h)
+        draw.RoundedBox(0, 0, 0, w, h, Color(61, 61, 61, 102))
+    end
 
     self.header.close = vgui.Create("DButton", self.header)
     self.header.close:Dock(RIGHT)
-    self.header.close:SetText("X")
+    self.header.close:SetText("")
     self.header.close:SetWide(50)
     self.header.close.DoClick = function()
         hook.Run("Minesweeper:ClosedUI", self.gameid)
@@ -30,22 +33,23 @@ function PANEL:Init()
     end
     self.header.close.Paint = function(pnl, w, h)
         draw.RoundedBox(0, 0, 0, w, h, Color(200, 0, 0))
+        surface.SetDrawColor(255, 255, 255)
+        surface.DrawLine(10, 10, w - 10, h - 10)
+        surface.DrawLine(w - 10, 10, 10, h - 10)
     end
 
     self.header.time = vgui.Create("Panel", self.header)
     self.header.time:Dock(RIGHT)
-    self.header.time:SetWide(100)
+    self.header.time:SetWide(ScrH() * 0.25)
     self.header.time.Paint = function(pnl, w, h)
-        draw.RoundedBox(0, 0, 0, w, h, Color(0, 0, 0))
-        draw.SimpleText("Vergangene Zeit: " .. os.date("%M:%S",os.time() - self.start_time), "Trebuchet24", w / 2, h / 2, Color(255, 255, 255), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+        draw.SimpleText("Vergangene Zeit: " .. os.date("%M:%S",os.time() - self.start_time), "Trebuchet24", w / 2, h / 2, Color(179, 238, 0), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
     end
 
     self.header.mines = vgui.Create("Panel", self.header)
     self.header.mines:Dock(RIGHT)
-    self.header.mines:SetWide(100)
+    self.header.mines:SetWide(ScrH() * 0.4)
     self.header.mines.Paint = function(pnl, w, h)
-        draw.RoundedBox(0, 0, 0, w, h, Color(0, 0, 0))
-        draw.SimpleText("Gefundene Minen: " .. self.found_mines .. " von " .. self.mines, "Trebuchet24", w / 2, h / 2, Color(255, 255, 255), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+        draw.SimpleText("Gefundene Minen: " .. self.found_mines .. " von " .. self.mines, "Trebuchet24", w / 2, h / 2, Color(83, 250, 0), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
     end
 
     self.header.title = vgui.Create("DLabel", self.header)
@@ -79,7 +83,7 @@ function PANEL:Setup(width, height, mines, gameid)
     self.height = height
     self.mines = mines
 
-    self.header.title:SetText("Minesweeper - " .. self.width .. "x" .. self.height .. " - " .. self.mines .. " Mines")
+    self.header.title:SetText("Minesweeper - " .. self.width + 1 .. "x" .. self.height + 1 .. " - " .. self.mines .. " Mines")
 
     self.body.field = vgui.Create("Yolo.ZoomFrame", self.body)
     self.body.field:Dock(FILL)
@@ -103,11 +107,13 @@ function PANEL:Setup(width, height, mines, gameid)
             local field_x = math.floor(x / w * self.width)
             local field_y = math.floor(y / h * self.height)
 
-            net.Start("Minesweeper:Click")
-            net.WriteUInt(self.gameid, 8)
-            net.WriteUInt(field_x, 10)
-            net.WriteUInt(field_y, 10)
-            net.SendToServer()
+            chat.AddText(field_x, field_y)
+            return
+            //net.Start("Minesweeper:Click")
+            //net.WriteUInt(self.gameid, 8)
+            //net.WriteUInt(field_x, 10)
+            //net.WriteUInt(field_y, 10)
+            //net.SendToServer()
         elseif key == MOUSE_RIGHT then
             local x, y = self.body:CursorPos()
             local w, h = self.body:GetSize()
@@ -118,6 +124,24 @@ function PANEL:Setup(width, height, mines, gameid)
             self.body.field:Flag(field_x, field_y)
         end
     end
+end
+
+function PANEL:Win()
+    self.end_time = os.time()
+    self.header.mines:Remove()
+    self.header.time:Remove()
+    self.header.title:SetText("Du hast gewonnen!\nSchließe Fenster ...")
+    self.header.title:SetTextColor(Color(0, 200, 0))
+
+    timer.Simple(15, function()
+        self:Remove()
+    end)
+
+    net.Start("Minesweeper:Win")
+    net.WriteUInt(self.gameid, 8)
+    net.SendToServer()
+
+    hook.Run("Minesweeper:Win", self.gameid, {self.mines, self.width, self.height}, self.end_time - self.start_time)
 end
 
 function PANEL:Lost(x, y)
