@@ -1,0 +1,23 @@
+Minesweeper Minigame
+
+- can be used as a mini game to have fun while nothing needs to be done
+- can be used as mini game to defuse bombs at events
+
+
+Dev:
+- Needs the skilltree / zoomframe ui element
+
+Api:
+- Various hooks for server and clientside to hook into
+    - Serverside
+        "Minesweeper:OpenGame": ply, fieldinfo
+        "Minesweeper:Click": ply, gameid, x, y, fieldinfo
+        "Minesweeper:Win": ply, gameid, fieldinfo
+        "Minesweeper:Lost":  ply , gameid, fieldinfo (table with all informations)
+        "Minesweeper:ClosedUI": ply, gameid // only called if player closes an running game
+    - Clientside
+        "Minesweeper:ClosedUI": gameid
+        "Minesweeper:Lost": gameid, {mines, width, height}, duration // how long was the game played
+        "Minesweeper:OpenGame": {width, height, mines, gameid}
+        "Minesweeper:CloseGame": gameid, bomb_x, bomb_y
+        "Minesweeper:Click": gameid, value // number from 0 to 8
