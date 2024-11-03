@@ -11,6 +11,7 @@ function PANEL:Init()
     self.width = 0
     self.height = 0
     self.gameid = 0
+    self.field = {}
 
     self.header = vgui.Create("EditablePanel", self)
     self.header:Dock(TOP)
@@ -66,7 +67,7 @@ function PANEL:Init()
 
     hook.Add("MineSweeper:Click", self, function(gameid, value)
         if self.gameid == gameid then
-            self.body.field:SetField(value)
+            self:SetField(value)
         end
     end)
 
@@ -83,48 +84,106 @@ function PANEL:Setup(width, height, mines, gameid)
     self.height = height
     self.mines = mines
 
+    for i = 0, self.width do
+        self.field[i] = {}
+        for j = 0, self.height do
+            self.field[i][j] = -1 // unknown
+        end
+    end
+
     self.header.title:SetText("Minesweeper - " .. self.width + 1 .. "x" .. self.height + 1 .. " - " .. self.mines .. " Mines")
 
     self.body.field = vgui.Create("Yolo.ZoomFrame", self.body)
     self.body.field:Dock(FILL)
-    self.body.field:SetDrawSquares(true)
-
-    function self.body.field:Flag(x, y)
-        // render a flag at this position
-    end
-
-    function self.body.field:SetField(value)
-        // render the field value
-        // if value == 0 then check recursively all neighbours and reveal them
-        // if value != 0 and we did know the value already, check recursively if there are enough flags as neighbours and reveal all "completed" fields
-    end
+    self.body.field:SetDrawSquares(false)
 
     self.body.OnMousePressed = function(pnl, key)
         if key == MOUSE_LEFT then
-            local x, y = self.body:CursorPos()
-            local w, h = self.body:GetSize()
-
-            local field_x = math.floor(x / w * self.width)
-            local field_y = math.floor(y / h * self.height)
-
-            chat.AddText(field_x, field_y)
-            return
-            //net.Start("Minesweeper:Click")
-            //net.WriteUInt(self.gameid, 8)
-            //net.WriteUInt(field_x, 10)
-            //net.WriteUInt(field_y, 10)
-            //net.SendToServer()
+            self:Flag(field_x, field_y)
         elseif key == MOUSE_RIGHT then
-            local x, y = self.body:CursorPos()
-            local w, h = self.body:GetSize()
-
-            local field_x = math.floor(x / w * self.width)
-            local field_y = math.floor(y / h * self.height)
-
-            self.body.field:Flag(field_x, field_y)
+            self:Flag(field_x, field_y)
         end
     end
 end
+
+function PANEL:Click(x, y)
+    if self.field[x][y] == -2 then self:Flag(x, y) return end // remove flag on click
+    if self.field[x][y] != -1 then self:Reveal(x, y) return end // check if we know sth more about its neighbours
+
+    net.Start("Minesweeper:Click")
+    net.WriteUInt(self.gameid, 8)
+    net.WriteUInt(x, 10)
+    net.WriteUInt(y, 10)
+    net.SendToServer()
+end
+
+function PANEL:Flag(x, y)
+    if field[x][y] == -2 then // remove flag
+        self.found_mines = self.found_mines - 1
+        field[x][y] = -1
+        return
+    end
+
+    if field[x][y] != -1 then return end // dont flag known field
+
+    field[x][y] = -2 // position is flagged
+    self.found_mines = self.found_mines + 1
+end
+
+function PANEL:SetField(value)
+    local x, y, val = unpack(value)
+
+    if self.field[x][y] == -1 then
+        self.field[x][y] = val
+    elseif self.field[x][y] == -2 then
+        self:Flag(x, y) // shoukdnt happen, but could be used in future implementation
+        self.field[x][y] = val
+    else
+        print("weird, here shouldnt be an information! [MineSweeper:SetField]")
+        return
+    end
+
+    self:Reveal(x, y)
+end
+
+function PANEL:Reveal(x, y)
+    local flags_around = 0
+    local to_reveal = {}
+    for edgeX = -1, 1 do
+        for edgeY = -1, 1 do
+            if x + edgeX < 0
+                or x + edgeX > self.width
+                or y + edgeY < 0
+                or y + edgeY > self.height
+            then continue end // out of bounds
+
+            if self.field[x + edgeX][y + edgeY] == -2 then // flag
+                flags_around = flags_around + 1
+            elseif self.field[x + edgeX][y + edgeY] == -1 then // unknown
+                table.insert(to_reveal, {x + edgeX, y + edgeY})
+            end
+        end
+    end
+
+    if self.field[x][y] == flags_around then
+        for k, v in pairs(to_reveal) do
+            self:Click(v[1], v[2])
+        end
+    end
+
+    if self.found_mines == self.mines then
+        // check if the field is finished / we have revealed all unknown fields
+        for i = 0, self.width do
+            for j = 0, self.height do
+                if self.field[x][y] == -1 then // found sth
+                    return
+                end
+            end
+        end
+        self:Win()
+    end
+end
+
 
 function PANEL:Win()
     self.end_time = os.time()
@@ -181,6 +240,8 @@ end)
 net.Receive("Minesweeper:Click", function()
     local gameid = net.ReadUInt(8)
     local value = net.ReadUInt(4)
+    local x = net.ReadUInt(10)
+    local y = net.ReadUInt(10)
 
-    hook.Run("Minesweeper:Click", gameid, value)
+    hook.Run("Minesweeper:Click", gameid, {x, y, value})
 end)

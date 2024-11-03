@@ -129,6 +129,8 @@ net.Receive("MineSweeper:Click", function(len, ply)
     net.Start("MineSweeper:Click")
     net.WriteUInt(gameid, 8)
     net.WriteUInt(f.field[w][h], 4)
+    net.WriteUInt(w, 10)
+    net.WriteUInt(h, 10)
     net.Send(ply)
 
     hook.Run("Minesweeper:Click", ply, gameid, w, h, f)
