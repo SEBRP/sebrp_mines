@@ -93,13 +93,34 @@ function PANEL:Setup(width, height, mines, gameid)
 
     self.header.title:SetText("Minesweeper - " .. self.width + 1 .. "x" .. self.height + 1 .. " - " .. self.mines .. " Mines")
 
-    self.body.field = vgui.Create("Yolo.ZoomFrame", self.body)
-    self.body.field:Dock(FILL)
-    self.body.field:SetDrawSquares(false)
+    local square_len = math.min(self.body:GetWide() / self.width, self.body:GetTall() / self.height)
+    self.body.paint = function(s, w, h)
+        for i = 0, self.width do
+            for j = 0, self.height do
+                local x = i * square_len
+                local y = j * square_len
+
+                if self.field[i][j] == -1 then
+                    draw.RoundedBox(0, x, y, square_len, square_len, Color(207, 207, 207))
+                elseif self.field[i][j] == -2 then
+                    draw.RoundedBox(0, x, y, square_len, square_len, Color(0, 0, 200))
+                else
+                    draw.SimpleText(self.field[i][j], "Trebuchet24", x + square_len / 2, y + square_len / 2, Color(255, 255, 255), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+                end
+            end
+        end
+    end
 
     self.body.OnMousePressed = function(pnl, key)
+        local mouse_x, mouse_y = input.GetCursorPos()
+        local field_x, field_y = pnl:ScreenToLocal( mouse_x, mouse_y )
+        field_x = math.floor(field_x / (pnl:GetWide() / self.width))
+        field_y = math.floor(field_y / (pnl:GetTall() / self.height))
+
+        chat.AddText("Pressed: " .. field_x .. " " .. field_y)
+
         if key == MOUSE_LEFT then
-            self:Flag(field_x, field_y)
+            self:Click(field_x, field_y)
         elseif key == MOUSE_RIGHT then
             self:Flag(field_x, field_y)
         end
@@ -118,15 +139,15 @@ function PANEL:Click(x, y)
 end
 
 function PANEL:Flag(x, y)
-    if field[x][y] == -2 then // remove flag
+    if self.field[x][y] == -2 then // remove flag
         self.found_mines = self.found_mines - 1
-        field[x][y] = -1
+        self.field[x][y] = -1
         return
     end
 
-    if field[x][y] != -1 then return end // dont flag known field
+    if self.field[x][y] != -1 then return end // dont flag known field
 
-    field[x][y] = -2 // position is flagged
+    self.field[x][y] = -2 // position is flagged
     self.found_mines = self.found_mines + 1
 end
 
