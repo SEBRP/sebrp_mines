@@ -41,16 +41,14 @@ function PANEL:Init()
 
     self.header.time = vgui.Create("Panel", self.header)
     self.header.time:Dock(RIGHT)
-    self.header.time:SetWide(ScrH() * 0.25)
     self.header.time.Paint = function(pnl, w, h)
-        draw.SimpleText("Vergangene Zeit: " .. os.date("%M:%S",os.time() - self.start_time), "Trebuchet24", w / 2, h / 2, Color(179, 238, 0), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+        draw.SimpleText("Zeit: " .. os.date("%M:%S",os.time() - self.start_time), "Trebuchet24", w / 2, h / 2, Color(179, 238, 0), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
     end
 
     self.header.mines = vgui.Create("Panel", self.header)
     self.header.mines:Dock(RIGHT)
-    self.header.mines:SetWide(ScrH() * 0.4)
     self.header.mines.Paint = function(pnl, w, h)
-        draw.SimpleText("Gefundene Minen: " .. self.found_mines .. " von " .. self.mines, "Trebuchet24", w / 2, h / 2, Color(83, 250, 0), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+        draw.SimpleText("Minen: " .. self.found_mines .. "/" .. self.mines, "Trebuchet24", w / 2, h / 2, Color(83, 250, 0), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
     end
 
     self.header.title = vgui.Create("DLabel", self.header)
@@ -59,13 +57,13 @@ function PANEL:Init()
     self.header.title:SetFont("Trebuchet24")
     self.header.title:SetContentAlignment(5)
 
-    hook.Add("Minesweeper:CloseGame", self, function(gameid, w, h)
+    hook.Add("MineSweeper:CloseGame", self, function(s, gameid, w, h)
         if self.gameid == gameid then
             self:Lost(w, h)
         end
     end)
 
-    hook.Add("MineSweeper:Click", self, function(gameid, value)
+    hook.Add("MineSweeper:Click", self, function(t, gameid, value)
         if self.gameid == gameid then
             self:SetField(value)
         end
@@ -79,6 +77,7 @@ function PANEL:Init()
 end
 
 function PANEL:Setup(width, height, mines, gameid)
+    self.requested = {}
     self.gameid = gameid
     self.width = width
     self.height = height
@@ -90,34 +89,38 @@ function PANEL:Setup(width, height, mines, gameid)
             self.field[i][j] = -1 // unknown
         end
     end
-
     self.header.title:SetText("Minesweeper - " .. self.width + 1 .. "x" .. self.height + 1 .. " - " .. self.mines .. " Mines")
 
-    local square_len = math.min(self.body:GetWide() / self.width, self.body:GetTall() / self.height)
-    self.body.paint = function(s, w, h)
-        for i = 0, self.width do
-            for j = 0, self.height do
-                local x = i * square_len
-                local y = j * square_len
+    local square_len = math.min(self:GetWide() / (self.width + 1), (self:GetTall() - 50) / (self.height + 1))
 
-                if self.field[i][j] == -1 then
-                    draw.RoundedBox(0, x, y, square_len, square_len, Color(207, 207, 207))
-                elseif self.field[i][j] == -2 then
-                    draw.RoundedBox(0, x, y, square_len, square_len, Color(0, 0, 200))
+    self:SetSize(square_len * (self.width + 1), square_len * (self.height + 1) + 50)
+    self:Center()
+    self.body.Paint = function(s, w, h)
+        surface.SetDrawColor(61, 61, 61)
+        for i = 0, self.width do
+            surface.DrawLine(i * square_len, 0, i * square_len, h)
+            for j = 0, self.height do
+                surface.DrawLine(0, j * square_len, w, j * square_len)
+
+                // draw the value if exists
+                if self.field[i][j] == -2 then
+                    draw.SimpleText("M", "Trebuchet24", i * square_len + square_len / 2, j * square_len + square_len / 2, Color(255, 0, 0), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+                elseif self.field[i][j] == -1 then
+                    draw.RoundedBox(0, i * square_len + 1, j * square_len + 1, square_len - 1, square_len - 1, Color(61, 61, 61))
                 else
-                    draw.SimpleText(self.field[i][j], "Trebuchet24", x + square_len / 2, y + square_len / 2, Color(255, 255, 255), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+                    draw.SimpleText(self.field[i][j], "Trebuchet24", i * square_len + square_len / 2, j * square_len + square_len / 2, Color(0, 68, 255), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
                 end
             end
         end
+        surface.DrawLine((self.width + 1) * square_len, 0, (self.width + 1) * square_len, h)
+        surface.DrawLine(0, (self.height + 1) * square_len, w, (self.height + 1) * square_len)
     end
 
-    self.body.OnMousePressed = function(pnl, key)
+    self.body.OnMouseReleased = function(pnl, key)
         local mouse_x, mouse_y = input.GetCursorPos()
         local field_x, field_y = pnl:ScreenToLocal( mouse_x, mouse_y )
-        field_x = math.floor(field_x / (pnl:GetWide() / self.width))
-        field_y = math.floor(field_y / (pnl:GetTall() / self.height))
-
-        chat.AddText("Pressed: " .. field_x .. " " .. field_y)
+        field_x = math.floor(field_x / (pnl:GetWide() / (self.width + 1)))
+        field_y = math.floor(field_y / (pnl:GetTall() / (self.height + 1)))
 
         if key == MOUSE_LEFT then
             self:Click(field_x, field_y)
@@ -127,9 +130,59 @@ function PANEL:Setup(width, height, mines, gameid)
     end
 end
 
+function PANEL:PerformLayout(w, h)
+    self.header.mines:SetWide(w * 0.25)
+    self.header.time:SetWide(w * 0.15)
+end
+
+function PANEL:Paint(w, h)
+    draw.RoundedBox(0, 0, 0, w, h, Color(39, 39, 39))
+end
+
+function PANEL:MultiClick(tbl)
+
+    if timer.Exists("Minesweeper:MultiClick") then 
+        table.Add(self.waiting, tbl)
+        return
+    end
+
+    self.waiting = tbl
+    timer.Create("Minesweeper:MultiClick", 0.1, 1, function()
+        local send_tbl = {}
+        if not self or not self.waiting then return end
+        for k, v in ipairs(self.waiting) do
+            if self.field[v[1]][v[2]] == -2 then 
+                self:Flag(v[1], v[2]) // remove flag on click
+            end
+            if self.requested[v[1]] and self.requested[v[1]][v[2]] then continue end
+            self.requested[v[1]] = self.requested[v[1]] or {}
+            self.requested[v[1]][v[2]] = true
+            table.insert(send_tbl, {v[1], v[2]})
+        end
+
+        if #send_tbl == 0 then return end
+
+        net.Start("Minesweeper:Clicks")
+        net.WriteUInt(self.gameid, 8)
+        net.WriteUInt(#send_tbl, 8)
+        for k, v in ipairs(send_tbl) do
+            net.WriteUInt(v[1], 10)
+            net.WriteUInt(v[2], 10)
+        end
+        net.SendToServer()
+
+        self.waiting = {}
+    end)
+end
+
 function PANEL:Click(x, y)
+
     if self.field[x][y] == -2 then self:Flag(x, y) return end // remove flag on click
     if self.field[x][y] != -1 then self:Reveal(x, y) return end // check if we know sth more about its neighbours
+    if self.requested[x] and self.requested[x][y] then return end // already requested
+
+    self.requested[x] = self.requested[x] or {}
+    self.requested[x][y] = true
 
     net.Start("Minesweeper:Click")
     net.WriteUInt(self.gameid, 8)
@@ -149,6 +202,8 @@ function PANEL:Flag(x, y)
 
     self.field[x][y] = -2 // position is flagged
     self.found_mines = self.found_mines + 1
+
+    self:CheckWin()
 end
 
 function PANEL:SetField(value)
@@ -157,10 +212,9 @@ function PANEL:SetField(value)
     if self.field[x][y] == -1 then
         self.field[x][y] = val
     elseif self.field[x][y] == -2 then
-        self:Flag(x, y) // shoukdnt happen, but could be used in future implementation
+        self:Flag(x, y) // shouldnt happen, but could be used in future implementation
         self.field[x][y] = val
     else
-        print("weird, here shouldnt be an information! [MineSweeper:SetField]")
         return
     end
 
@@ -187,24 +241,27 @@ function PANEL:Reveal(x, y)
     end
 
     if self.field[x][y] == flags_around then
-        for k, v in pairs(to_reveal) do
-            self:Click(v[1], v[2])
+        self:MultiClick(to_reveal)
+    end
+
+    self:CheckWin()
+end
+
+function PANEL:CheckWin()
+    local not_opened = 0
+    // count how many fields are not opened
+    for i = 0, self.width do
+        for j = 0, self.height do
+            if self.field[i][j] == -1 then
+                not_opened = not_opened + 1
+            end
         end
     end
 
-    if self.found_mines == self.mines then
-        // check if the field is finished / we have revealed all unknown fields
-        for i = 0, self.width do
-            for j = 0, self.height do
-                if self.field[x][y] == -1 then // found sth
-                    return
-                end
-            end
-        end
+    if not_opened + self.found_mines == self.mines then
         self:Win()
     end
 end
-
 
 function PANEL:Win()
     self.end_time = os.time()
@@ -213,8 +270,10 @@ function PANEL:Win()
     self.header.title:SetText("Du hast gewonnen!\nSchließe Fenster ...")
     self.header.title:SetTextColor(Color(0, 200, 0))
 
-    timer.Simple(15, function()
-        self:Remove()
+    timer.Simple(10, function()
+        if IsValid(self) then
+            self:Remove()
+        end
     end)
 
     net.Start("Minesweeper:Win")
@@ -232,7 +291,9 @@ function PANEL:Lost(x, y)
     self.header.title:SetTextColor(Color(200, 0, 0))
 
     timer.Simple(15, function()
-        self:Remove()
+        if IsValid(self) then
+            self:Remove()
+        end
     end)
 
     hook.Run("Minesweeper:Lost", self.gameid, {self.mines, self.width, self.height}, self.end_time - self.start_time)
@@ -248,14 +309,14 @@ net.Receive("Minesweeper:OpenGame", function()
     local minesweeper = vgui.Create("Minesweeper")
     minesweeper:Setup(data.w, data.h, data.mines, data.gameid)
 
-    hook.Run("Minesweeper:OpenGame", data)
+    hook.Run("MineSweeper:OpenGame", data)
 end)
 
 net.Receive("Minesweeper:CloseGame", function()
     local gameid = net.ReadUInt(8)
     local bomb_x, bomb_y = net.ReadUInt(10), net.ReadUInt(10)
 
-    hook.Run("Minesweeper:CloseGame", gameid, bomb_x, bomb_y)
+    hook.Run("MineSweeper:CloseGame", gameid, bomb_x, bomb_y)
 end)
 
 net.Receive("Minesweeper:Click", function()
@@ -264,5 +325,5 @@ net.Receive("Minesweeper:Click", function()
     local x = net.ReadUInt(10)
     local y = net.ReadUInt(10)
 
-    hook.Run("Minesweeper:Click", gameid, {x, y, value})
+    hook.Run("MineSweeper:Click", gameid, {x, y, value})
 end)

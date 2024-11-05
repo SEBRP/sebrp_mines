@@ -2,6 +2,7 @@ util.AddNetworkString("MineSweeper:OpenGame")
 util.AddNetworkString("MineSweeper:Win")
 util.AddNetworkString("MineSweeper:CloseGame")
 util.AddNetworkString("MineSweeper:Click")
+util.AddNetworkString("MineSweeper:Clicks")
 
 MineSweeper.Fields = {}
 MineSweeper.Playing = {}
@@ -91,6 +92,37 @@ function MineSweeper:CreateField(w, h, percentage_mines)
     return table.Copy(self.Fields[key][id])
 end
 
+function MineSweeper:Click(ply, gameid, w, h)
+    if not (MineSweeper.Playing[ply] and MineSweeper.Playing[ply][gameid]) then return end
+    if MineSweeper.Playing[ply].deleted then return end
+    
+    local f = MineSweeper.Playing[ply][gameid]
+    
+    if f.field[w][h] == 9 then
+        MineSweeper.Playing[ply][gameid].end_time = os.time()
+        MineSweeper.Playing[ply][gameid].deleted = true
+        MineSweeper.Playing[ply][gameid].lost = true
+        net.Start("MineSweeper:CloseGame")
+        net.WriteUInt(gameid, 8)
+        net.WriteUInt(w, 10)
+        net.WriteUInt(h, 10)
+        net.Send(ply)
+
+        hook.Run("Minesweeper:Lost",ply, gameid, f)
+        return
+    end
+    
+    // send value of field
+    net.Start("MineSweeper:Click")
+    net.WriteUInt(gameid, 8)
+    net.WriteUInt(f.field[w][h], 4)
+    net.WriteUInt(w, 10)
+    net.WriteUInt(h, 10)
+    net.Send(ply)
+
+    hook.Run("Minesweeper:Click", ply, gameid, w, h, f)
+end
+
 net.Receive("MineSweeper:CloseGame", function(len, ply)
     local gameid = net.ReadUInt(8)
     print(ply:Nick() .. " closed game " .. gameid)
@@ -106,34 +138,17 @@ net.Receive("MineSweeper:Click", function(len, ply)
     local gameid = net.ReadUInt(8)
     local w, h = net.ReadUInt(10), net.ReadUInt(10)
 
-    if not (MineSweeper.Playing[ply] and MineSweeper.Playing[ply][gameid]) then return end
-    if MineSweeper.Playing[ply].deleted then return end
+    MineSweeper:Click(ply, gameid, w, h)
+end)
 
-    local f = MineSweeper.Playing[ply][gameid]
+net.Receive("MineSweeper:Clicks", function(len, ply)
+    local gameid = net.ReadUInt(8)
+    local count = net.ReadUInt(8) - 1
+    for i = 0, count do
+        local w, h = net.ReadUInt(10), net.ReadUInt(10)
 
-    if f.field[w][h] == 9 then
-        MineSweeper.Playing[ply][gameid].end_time = os.time()
-        MineSweeper.Playing[ply][gameid].deleted = true
-        MineSweeper.Playing[ply][gameid].lost = true
-        net.Start("MineSweeper:CloseGame")
-        net.WriteUInt(gameid, 8)
-        net.WriteUInt(w, 10)
-        net.WriteUInt(h, 10)
-        net.Send(ply)
-
-        hook.Run("Minesweeper:Lost",ply, gameid, f)
-        return
+        timer.Simple(.1 * i, function() MineSweeper:Click(ply, gameid, w, h) end)
     end
-
-    // send value of field
-    net.Start("MineSweeper:Click")
-    net.WriteUInt(gameid, 8)
-    net.WriteUInt(f.field[w][h], 4)
-    net.WriteUInt(w, 10)
-    net.WriteUInt(h, 10)
-    net.Send(ply)
-
-    hook.Run("Minesweeper:Click", ply, gameid, w, h, f)
 end)
 
 net.Receive("MineSweeper:Win", function(len, ply)
