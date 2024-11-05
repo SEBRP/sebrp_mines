@@ -57,13 +57,13 @@ function PANEL:Init()
     self.header.title:SetFont("Trebuchet24")
     self.header.title:SetContentAlignment(5)
 
-    hook.Add("MineSweeper:CloseGame", self, function(s, gameid, w, h)
+    hook.Add("Minesweeper:CloseGame", self, function(s, gameid, w, h)
         if self.gameid == gameid then
             self:Lost(w, h)
         end
     end)
 
-    hook.Add("MineSweeper:Click", self, function(t, gameid, value)
+    hook.Add("Minesweeper:Click", self, function(t, gameid, value)
         if self.gameid == gameid then
             self:SetField(value)
         end
@@ -309,14 +309,14 @@ net.Receive("Minesweeper:OpenGame", function()
     local minesweeper = vgui.Create("Minesweeper")
     minesweeper:Setup(data.w, data.h, data.mines, data.gameid)
 
-    hook.Run("MineSweeper:OpenGame", data)
+    hook.Run("Minesweeper:OpenGame", data)
 end)
 
 net.Receive("Minesweeper:CloseGame", function()
     local gameid = net.ReadUInt(8)
     local bomb_x, bomb_y = net.ReadUInt(10), net.ReadUInt(10)
 
-    hook.Run("MineSweeper:CloseGame", gameid, bomb_x, bomb_y)
+    hook.Run("Minesweeper:CloseGame", gameid, bomb_x, bomb_y)
 end)
 
 net.Receive("Minesweeper:Click", function()
@@ -325,5 +325,5 @@ net.Receive("Minesweeper:Click", function()
     local x = net.ReadUInt(10)
     local y = net.ReadUInt(10)
 
-    hook.Run("MineSweeper:Click", gameid, {x, y, value})
+    hook.Run("Minesweeper:Click", gameid, {x, y, value})
 end)
