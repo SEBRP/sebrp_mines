@@ -101,8 +101,8 @@ function PANEL:Setup(width, height, mines, gameid)
         self.body.frame.canvas:SetWide(self.body.frame.canvas:GetWide())
         self.body.frame.canvas:SetTall(self.body.frame.canvas:GetWide() / ratio)
     else
-        self.body.frame.canvas:SetTall(self.body.frame.canvas:GetWide())
-        self.body.frame.canvas:SetWide(self.body.frame.canvas:GetWide() * ratio)
+        self.body.frame.canvas:SetWide(self.body.frame.canvas:GetWide())
+        self.body.frame.canvas:SetTall(self.body.frame.canvas:GetWide() * ratio)
     end
 
     self.body.frame:AddCanvasPaintOver(function(s, w, h)
@@ -162,7 +162,7 @@ end
 
 function PANEL:MultiClick(tbl)
 
-    if timer.Exists("Minesweeper:MultiClick") then 
+    if timer.Exists("Minesweeper:MultiClick") then
         table.Add(self.waiting, tbl)
         return
     end
@@ -172,7 +172,7 @@ function PANEL:MultiClick(tbl)
         local send_tbl = {}
         if not self or not self.waiting then return end
         for k, v in ipairs(self.waiting) do
-            if self.field[v[1]][v[2]] == -2 then 
+            if self.field[v[1]][v[2]] == -2 then
                 self:Flag(v[1], v[2]) // remove flag on click
             end
             if self.requested[v[1]] and self.requested[v[1]][v[2]] then continue end
