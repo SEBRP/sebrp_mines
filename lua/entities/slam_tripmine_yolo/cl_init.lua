@@ -9,7 +9,7 @@ local BeamSettings = {
 	{ size = 5.0, color = Color(255, 0, 0, 255) }
 }
 
-local beamSize = 3
+local beamSize = 1
 function ENT:ActivateSLAM()
 	if (IsValid(self)) then
 		self.LaserPos = self:GetAttachment(self:LookupAttachment("beam_attach")).Pos

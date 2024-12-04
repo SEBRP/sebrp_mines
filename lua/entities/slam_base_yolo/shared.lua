@@ -1,6 +1,7 @@
 --- Author informations ---
-ENT.Author = "Zaratusa"
+ENT.Author = "Zaratusa, YoloTM"
 ENT.Type = "anim"
+ENT.Base = "base_anim"
 
 ENT.BeepSound = Sound("weapons/c4/c4_beep1.wav")
 ENT.PreExplosionSound = Sound("weapons/c4/c4_beep1.wav")
@@ -67,9 +68,14 @@ function ENT:Explode(checkActive)
 	end
 end
 
-function ENT:UseOverride(activator)
+function ENT:Use(activator)
 	if (IsValid(self) and (!self.Exploding) and IsValid(activator) and activator:IsPlayer() and IsValid(placer) and placer:IsPlayer() and activator == placer) then
 		self:SetDefusable(!self:IsActive())
+
+		if (self:IsActive()) then
+			self:EmitSound(self.BeepSound)
+		end
+
 		self:EmitSound(self.BeepSound)
 		self:SetBodygroup(0, self:IsActive() and 1 or 0)
 	end

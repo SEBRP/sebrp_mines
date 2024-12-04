@@ -17,11 +17,7 @@ function ENT:Initialize()
 		end
 		self:SetHealth(10)
 
-		if (self:GetPlacer()) then
-			if (!self:GetPlacer():IsActiveTraitor()) then
-				self.Avoidable = false
-			end
-		else
+		if (not self:GetPlacer()) then
 			self:SetPlacer(nil)
 		end
 
@@ -33,10 +29,6 @@ function ENT:Initialize()
 		if (IsValid(phys)) then
 			phys:Wake()
 			phys:EnableMotion(false)
-		end
-
-		if SERVER then
-			self:SendWarn(true)
 		end
 
 		timer.Simple(1.5, function() if IsValid(self) then self:ActivateSLAM() end end)

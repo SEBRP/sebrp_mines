@@ -1,4 +1,4 @@
-SWEP.Author = "Zaratusa"
+SWEP.Author = "Zaratusa, YoloTM"
 
 SWEP.Base = "weapon_base"
 SWEP.Category = "SEB:RP"
@@ -6,17 +6,14 @@ SWEP.Spawnable = true
 SWEP.AdminOnly = false
 SWEP.PrintName = "Trip Mine (Defusable)" -- The name of the weapon
 
-
---[[Default GMod values]]--
 SWEP.Primary.Ammo = "none"
 SWEP.Primary.Delay = 1.25
 SWEP.Primary.Automatic = false
-SWEP.Primary.DefaultClip = defaultClipSize:GetInt()
-SWEP.Primary.ClipSize = clipSize:GetInt()
+SWEP.Primary.DefaultClip = 3
+SWEP.Primary.ClipSize = 5
 SWEP.Secondary.Delay = 0.5
 SWEP.FiresUnderwater = false
 
---[[Model settings]]--
 SWEP.HoldType = "slam"
 SWEP.ViewModel = Model("models/weapons/v_slam.mdl")
 SWEP.WorldModel	= Model("models/weapons/w_slam.mdl")
@@ -163,7 +160,6 @@ function SWEP:SecondaryAttack()
 
 		for _, slam in pairs(ents.FindByClass("slam_satchel_yolo")) do
 			if (slam:IsActive() and slam:GetPlacedBy() == self) then
-				slam:SetPlacer(owner)
 				slam:StartExplode(true)
 			end
 		end
@@ -192,7 +188,6 @@ function SWEP:CanAttachSLAM()
 end
 
 function SWEP:ChangeAnimation()
-	-- just change the animation, when the weapon is currently active
 	if (IsValid(self:GetOwner()) and self:GetOwner():GetActiveWeapon() == self) then
 		if (self:CanAttachSLAM()) then
 			if (self.State == SATCHEL) then
