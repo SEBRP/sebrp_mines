@@ -16,7 +16,7 @@ function PANEL:Init()
     self.header = vgui.Create("EditablePanel", self)
     self.header:Dock(TOP)
     self.header:SetTall(50)
-    self.header.Paint = function(pnl, w, h)
+    self.header.Paint = function(_pnl, w, h)
         draw.RoundedBox(0, 0, 0, w, h, Color(61, 61, 61, 102))
     end
 
@@ -32,7 +32,7 @@ function PANEL:Init()
         net.SendToServer()
         self:Remove()
     end
-    self.header.close.Paint = function(pnl, w, h)
+    self.header.close.Paint = function(_pnl, w, h)
         draw.RoundedBox(0, 0, 0, w, h, Color(200, 0, 0))
         surface.SetDrawColor(255, 255, 255)
         surface.DrawLine(10, 10, w - 10, h - 10)
@@ -41,13 +41,13 @@ function PANEL:Init()
 
     self.header.time = vgui.Create("Panel", self.header)
     self.header.time:Dock(RIGHT)
-    self.header.time.Paint = function(pnl, w, h)
+    self.header.time.Paint = function(_pnl, w, h)
         draw.SimpleText("Zeit: " .. os.date("%M:%S",os.time() - self.start_time), "Trebuchet24", w / 2, h / 2, Color(179, 238, 0), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
     end
 
     self.header.mines = vgui.Create("Panel", self.header)
     self.header.mines:Dock(RIGHT)
-    self.header.mines.Paint = function(pnl, w, h)
+    self.header.mines.Paint = function(_pnl, w, h)
         draw.SimpleText("Minen: " .. self.found_mines .. "/" .. self.mines, "Trebuchet24", w / 2, h / 2, Color(83, 250, 0), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
     end
 
@@ -57,13 +57,13 @@ function PANEL:Init()
     self.header.title:SetFont("Trebuchet24")
     self.header.title:SetContentAlignment(5)
 
-    hook.Add("Minesweeper:CloseGame", self, function(s, gameid, w, h)
+    hook.Add("Minesweeper:CloseGame", self, function(_s, gameid, w, h)
         if self.gameid == gameid then
             self:Lost(w, h)
         end
     end)
 
-    hook.Add("Minesweeper:Click", self, function(t, gameid, value)
+    hook.Add("Minesweeper:Click", self, function(_t, gameid, value)
         if self.gameid == gameid then
             self:SetField(value)
         end
@@ -71,7 +71,7 @@ function PANEL:Init()
 
     self.body = vgui.Create("Panel", self)
     self.body:Dock(FILL)
-    self.body.Paint = function(pnl, w, h)
+    self.body.Paint = function(_pnl, w, h)
         draw.RoundedBox(0, 0, 0, w, h, Color(61, 61, 61))
     end
 end
@@ -105,7 +105,7 @@ function PANEL:Setup(width, height, mines, gameid)
         self.body.frame.canvas:SetTall(self.body.frame.canvas:GetWide() * ratio)
     end
 
-    self.body.frame:AddCanvasPaintOver(function(s, w, h)
+    self.body.frame:AddCanvasPaintOver(function(_s, w, h)
         local w_1, h_1 = w * .8, h * .8
         local offset_w, offset_h = w * .1, h * .1
 
@@ -124,7 +124,7 @@ function PANEL:Setup(width, height, mines, gameid)
                 elseif self.field[i][j] == -1 then
                     draw.RoundedBox(0, i * len_w + len_w / 10 + offset_w, j * len_h + len_h / 10 + offset_h, len_w - len_w / 5, len_h - len_h / 5, Color(91, 85, 85))
                     surface.SetDrawColor(211, 208, 208)
-                else
+                elseif self.field[i][j] != 0 then
                     draw.SimpleText(self.field[i][j], "Trebuchet24", i * len_w + len_w / 2 + offset_w, j * len_h + len_h / 2 + offset_h, Color(0, 68, 255), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
                 end
             end
@@ -151,7 +151,7 @@ function PANEL:Setup(width, height, mines, gameid)
     end
 end
 
-function PANEL:PerformLayout(w, h)
+function PANEL:PerformLayout(w, _h)
     self.header.mines:SetWide(w * 0.25)
     self.header.time:SetWide(w * 0.15)
 end
@@ -171,7 +171,7 @@ function PANEL:MultiClick(tbl)
     timer.Create("Minesweeper:MultiClick", 0.1, 1, function()
         local send_tbl = {}
         if not self or not self.waiting then return end
-        for k, v in ipairs(self.waiting) do
+        for _, v in ipairs(self.waiting) do
             if self.field[v[1]][v[2]] == -2 then
                 self:Flag(v[1], v[2]) // remove flag on click
             end
@@ -186,7 +186,7 @@ function PANEL:MultiClick(tbl)
         net.Start("Minesweeper:Clicks")
         net.WriteUInt(self.gameid, 8)
         net.WriteUInt(#send_tbl, 8)
-        for k, v in ipairs(send_tbl) do
+        for _, v in ipairs(send_tbl) do
             net.WriteUInt(v[1], 10)
             net.WriteUInt(v[2], 10)
         end
@@ -317,7 +317,7 @@ function PANEL:Lost(x, y)
         end
     end)
 
-    hook.Run("Minesweeper:Lost", self.gameid, {self.mines, self.width, self.height}, self.end_time - self.start_time)
+    hook.Run("Minesweeper:Lost", self.gameid, {self.mines, self.width, self.height}, self.end_time - self.start_time, x, y)
 end
 
 vgui.Register("Minesweeper", PANEL, "EditablePanel")
