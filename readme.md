@@ -2,11 +2,17 @@
 
 - can be used as a mini game to have fun while nothing needs to be done
 - can be used as mini game to defuse bombs at events
-
+- create swep which only places tripmines, laser will get activated if you press r / deactivated when pressed again.
+  - unlimited ammo for this type so event people can use them properly
+  - can be defused by playing minesweeper or anything else
+  - mode to link all placed satchels, so if one explodes all other explode too
+  - mode so no laser appears, they explode on damage or when a linked on explodes
+  - add blinking if they are active but have no laser
+  - show laser only if active
+- remove satchel mode
 Dev:
 
 - Needs the skilltree / zoomframe ui element
-- npc_tripmine is the placed version of a normal slam
 
 Api:
 
