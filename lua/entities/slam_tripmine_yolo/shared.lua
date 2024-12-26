@@ -31,6 +31,6 @@ function ENT:Initialize()
 			phys:EnableMotion(false)
 		end
 
-		timer.Simple(1.5, function() if IsValid(self) then self:ActivateSLAM() end end)
+		timer.Simple(5, function() if IsValid(self) then self:ActivateSLAM() end end)
 	end
 end

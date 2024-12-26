@@ -2,6 +2,30 @@ AddCSLuaFile("cl_init.lua")
 AddCSLuaFile("shared.lua")
 include("shared.lua")
 
+function ENT:Use(ply)
+	//local placer = self:GetPlacer()
+	local defusable = self:GetDefusable()
+
+	if (IsValid(ply) and defusable) then
+		MineSweeper:StartGame(ply, self.field)
+
+		hook.Add("Minesweeper:Win", self, function(_ply, gameid, _field)
+			if (self.field.gameid == gameid) then
+				self:SetBodygroup(0, 0)
+				self:SetDefusable(false)
+			end
+		end)
+
+		hook.Add("Minesweeper:Lost", self, function(_ply, gameid, _f)
+			if (self.field.gameid == gameid) then
+				self:StartExplode(true)
+			end
+		end)
+	elseif (not defusable) then
+		sound.Play(self.BeepSound, self:GetPos(), 65, 110, 0.7)
+		self:ActivateSLAM()
+	end
+end
 
 function ENT:ActivateSLAM()
 	if (IsValid(self)) then
@@ -13,8 +37,13 @@ function ENT:ActivateSLAM()
 		self.LaserEndPos = tr.HitPos
 
 		self:SetDefusable(true)
+		self:SetBodygroup(0, 1)
 
 		sound.Play(self.BeepSound, self:GetPos(), 65, 110, 0.7)
+
+		if not self.field then
+			self.field = MineSweeper:CreateField(10, 10, .15)
+		end
 	end
 end
 
@@ -22,7 +51,7 @@ function ENT:Think()
 	if (IsValid(self) and self:IsActive()) then
 		local tr = util.QuickTrace(self.LaserPos, self:GetUp() * 10000, self)
 
-		if (tr.Fraction < self.LaserLength and (!self.Exploding)) then
+		if (tr.Fraction < self.LaserLength and (not self.Exploding)) then
 			local ent = tr.Entity
 
 			if IsValid(ent) then

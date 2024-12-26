@@ -18,7 +18,7 @@ function MineSweeper:CreateField(w, h, percentage_mines)
         return
     end
 
-    if not isnumber(percentage_mines) or percentage_mines < 0.01 or percentage_mines > 0.8 then
+    if not isnumber(percentage_mines) or percentage_mines < 0.01 or percentage_mines > 0.3 then
         print("MineSweeper: Invalid percentage_mines")
         return
     end
@@ -76,7 +76,7 @@ function MineSweeper:CreateField(w, h, percentage_mines)
 
     print("Created field " .. self.Fields[key][id].uuid)
     local border = "--"
-    for i = 0, f.w do
+    for _ = 0, f.w do
         border = border .. "--"
     end
     print(border)
@@ -95,9 +95,9 @@ end
 function MineSweeper:Click(ply, gameid, w, h)
     if not (MineSweeper.Playing[ply] and MineSweeper.Playing[ply][gameid]) then return end
     if MineSweeper.Playing[ply].deleted then return end
-    
+
     local f = MineSweeper.Playing[ply][gameid]
-    
+
     if f.field[w][h] == 9 then
         MineSweeper.Playing[ply][gameid].end_time = os.time()
         MineSweeper.Playing[ply][gameid].deleted = true
@@ -111,7 +111,7 @@ function MineSweeper:Click(ply, gameid, w, h)
         hook.Run("Minesweeper:Lost",ply, gameid, f)
         return
     end
-    
+
     // send value of field
     net.Start("MineSweeper:Click")
     net.WriteUInt(gameid, 8)
@@ -123,7 +123,25 @@ function MineSweeper:Click(ply, gameid, w, h)
     hook.Run("Minesweeper:Click", ply, gameid, w, h, f)
 end
 
-net.Receive("MineSweeper:CloseGame", function(len, ply)
+function MineSweeper:Play(ply, w, h, mines)
+    local f = MineSweeper:CreateField(w, h, mines)
+
+    return MineSweeper:StartGame(ply, f)
+end
+
+function MineSweeper:StartGame(ply, field)
+    MineSweeper.Playing[ply] = MineSweeper.Playing[ply] or {}
+    field.start_time = os.time()
+    field.gameid = table.insert(MineSweeper.Playing[ply], field)
+
+    net.Start("MineSweeper:OpenGame")
+    net.SendFieldInfo(field)
+    net.Send(ply)
+
+    hook.Run("Minesweeper:OpenGame", ply, field)
+end
+
+net.Receive("MineSweeper:CloseGame", function(_len, ply)
     local gameid = net.ReadUInt(8)
     print(ply:Nick() .. " closed game " .. gameid)
 
@@ -134,14 +152,14 @@ net.Receive("MineSweeper:CloseGame", function(len, ply)
     hook.Run("Minesweeper:ClosedUI", ply, gameid)
 end)
 
-net.Receive("MineSweeper:Click", function(len, ply)
+net.Receive("MineSweeper:Click", function(_len, ply)
     local gameid = net.ReadUInt(8)
     local w, h = net.ReadUInt(10), net.ReadUInt(10)
 
     MineSweeper:Click(ply, gameid, w, h)
 end)
 
-net.Receive("MineSweeper:Clicks", function(len, ply)
+net.Receive("MineSweeper:Clicks", function(_len, ply)
     local gameid = net.ReadUInt(8)
     local count = net.ReadUInt(8) - 1
     for i = 0, count do
@@ -151,7 +169,7 @@ net.Receive("MineSweeper:Clicks", function(len, ply)
     end
 end)
 
-net.Receive("MineSweeper:Win", function(len, ply)
+net.Receive("MineSweeper:Win", function(_len, ply)
     local gameid = net.ReadUInt(8)
 
     MineSweeper.Playing[ply] = MineSweeper.Playing[ply] or {}
@@ -163,8 +181,7 @@ net.Receive("MineSweeper:Win", function(len, ply)
     hook.Run("Minesweeper:Win", ply, gameid, MineSweeper.Playing[ply][gameid])
 end)
 
-concommand.Add("minesweeper_play", function(ply, cmd, args, argSTR)
-
+concommand.Add("minesweeper_play", function(ply, _cmd, args, _argSTR)
     if not IsValid(ply) then
         if #args == 3 then
             PrintTable(MineSweeper:CreateField(tonumber(args[1]), tonumber(args[2]), tonumber(args[3])))
@@ -190,15 +207,5 @@ concommand.Add("minesweeper_play", function(ply, cmd, args, argSTR)
         return
     end
 
-    local f = MineSweeper:CreateField(w, h, mines)
-
-    MineSweeper.Playing[ply] = MineSweeper.Playing[ply] or {}
-    f.start_time = os.time()
-    f.gameid = table.insert(MineSweeper.Playing[ply], f)
-
-    net.Start("MineSweeper:OpenGame")
-    net.SendFieldInfo(f)
-    net.Send(ply)
-
-    hook.Run("Minesweeper:OpenGame", ply, f)
+    MineSweeper:Play(ply, w, h, mines)
 end)

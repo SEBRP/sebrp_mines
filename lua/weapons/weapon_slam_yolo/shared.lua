@@ -9,10 +9,13 @@ SWEP.PrintName = "Trip Mine (Defusable)" -- The name of the weapon
 SWEP.Primary.Ammo = "none"
 SWEP.Primary.Delay = 1.25
 SWEP.Primary.Automatic = false
-SWEP.Primary.DefaultClip = 3
-SWEP.Primary.ClipSize = 5
+SWEP.Primary.DefaultClip = 100
+SWEP.Primary.ClipSize = 100
 SWEP.Secondary.Delay = 0.5
 SWEP.FiresUnderwater = false
+
+SWEP.Satchels = {}
+SWEP.CurrentGroup = "Start"
 
 SWEP.HoldType = "slam"
 SWEP.ViewModel = Model("models/weapons/v_slam.mdl")
@@ -65,16 +68,24 @@ function SWEP:ThrowSatchel()
 
 			slam:SetPos(src + ang * 10)
 			slam:SetPlacer(owner)
-			slam:SetPlacedBy(self)
 			slam:Spawn()
-
-			slam.fingerprints = self.fingerprints
 
 			local phys = slam:GetPhysicsObject()
 			if (IsValid(phys)) then
 				phys:Wake()
 				phys:SetVelocity(throw)
 			end
+
+			self.Satchels[self.CurrentGroup] = self.Satchels[self.CurrentGroup] or {}
+			table.insert(self.Satchels[self.CurrentGroup], slam)
+
+			timer.Simple(0.1, function()
+				net.Start("slam_yolo")
+				net.WriteEntity(slam)
+				net.WriteEntity(self)
+				net.WriteString(self.CurrentGroup)
+				net.Send(owner)
+			end)
 		end
 		owner:SetAnimation(PLAYER_ATTACK1)
 	end
@@ -107,7 +118,16 @@ function SWEP:StickTripmine()
 					slam:SetPlacer(owner)
 					slam:Spawn()
 
-					slam.fingerprints = self.fingerprints
+					self.Satchels["Tripmines"] = self.Satchels["Tripmines"] or {}
+					table.insert(self.Satchels["Tripmines"], slam)
+
+					timer.Simple(0.1, function()
+						net.Start("slam_yolo")
+						net.WriteEntity(slam)
+						net.WriteEntity(self)
+						net.WriteString("Tripmines")
+						net.Send(owner)
+					end)
 				end
 			end
 		end
@@ -158,8 +178,8 @@ function SWEP:SecondaryAttack()
 		end
 		self:EmitSound(DetonatorSound)
 
-		for _, slam in pairs(ents.FindByClass("slam_satchel_yolo")) do
-			if (slam:IsActive() and slam:GetPlacedBy() == self) then
+		for _, slam in pairs(self.Satchels[self.CurrentGroup]) do
+			if (slam and IsValid(slam) and slam:IsActive()) then
 				slam:StartExplode(true)
 			end
 		end
@@ -235,8 +255,4 @@ function SWEP:Deploy()
 		self:ChangeAnimation()
 	end
 	return true
-end
-
--- Reload does nothing
-function SWEP:Reload()
 end
