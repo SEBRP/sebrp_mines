@@ -9,8 +9,8 @@ SWEP.PrintName = "Trip Mine (Defusable)" -- The name of the weapon
 SWEP.Primary.Ammo = "none"
 SWEP.Primary.Delay = 1.25
 SWEP.Primary.Automatic = false
-SWEP.Primary.DefaultClip = 100
-SWEP.Primary.ClipSize = 100
+SWEP.Primary.DefaultClip = 5
+SWEP.Primary.ClipSize = 10
 SWEP.Secondary.Delay = 0.5
 SWEP.FiresUnderwater = false
 

@@ -20,7 +20,7 @@ net.Receive("slam_yolo", function(_len, ply)
 	local group_name = net.ReadString()
 	local weapon = ply:GetActiveWeapon()
 
-	if (IsValid(weapon) and weapon:GetClass() == "weapon_slam_yolo") then
+	if (IsValid(weapon) and string.StartsWith(weapon:GetClass(), "weapon_slam_yolo")) then
 		weapon.CurrentGroup = group_name
 	end
 end)
