@@ -76,7 +76,7 @@ function PANEL:Init()
     end
 end
 
-function PANEL:Setup(width, height, mines, gameid)
+function PANEL:Setup(width, height, mines, gameid, opened_fields)
     self.requested = {}
     self.gameid = gameid
     self.width = width
@@ -89,6 +89,11 @@ function PANEL:Setup(width, height, mines, gameid)
             self.field[i][j] = -1 // unknown
         end
     end
+
+    for _, v in ipairs(opened_fields or {}) do
+        self.field[v.x][v.y] = v.value
+    end
+
     self.header.title:SetText("Minesweeper - " .. self.width + 1 .. "x" .. self.height + 1 .. " - " .. self.mines .. " Mines")
 
     self.body.frame = vgui.Create("Yolo.ZoomFrame", self.body)
@@ -328,7 +333,7 @@ net.Receive("Minesweeper:OpenGame", function()
     local data = net.ReadFieldInfo()
 
     local minesweeper = vgui.Create("Minesweeper")
-    minesweeper:Setup(data.w, data.h, data.mines, data.gameid)
+    minesweeper:Setup(data.w, data.h, data.mines, data.gameid, data.opened_fields)
 
     hook.Run("Minesweeper:OpenGame", data)
 end)

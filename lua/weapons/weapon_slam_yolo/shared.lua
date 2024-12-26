@@ -14,7 +14,9 @@ SWEP.Primary.ClipSize = 10
 SWEP.Secondary.Delay = 0.5
 SWEP.FiresUnderwater = false
 
-SWEP.Satchels = {}
+SWEP.Satchels = {
+	Tripmines = {}
+}
 SWEP.CurrentGroup = "Start"
 
 SWEP.HoldType = "slam"
@@ -105,9 +107,9 @@ function SWEP:StickTripmine()
 				local tr_ent = util.TraceEntity({ start = spos, endpos = epos, filter = ignore, mask = MASK_SOLID }, slam)
 				if (tr_ent.HitWorld) then
 					if (self:GetActiveSatchel() > 0) then
-						self:AnimateAttack(ACT_SLAM_STICKWALL_ATTACH, ACT_SLAM_STICKWALL_ATTACH2, TripmineSound, 0)
+						self:AnimateAttack(ACT_SLAM_STICKWALL_ATTACH, ACT_SLAM_STICKWALL_ATTACH2, TripmineSound, 1)
 					else
-						self:AnimateAttack(ACT_SLAM_TRIPMINE_ATTACH, ACT_SLAM_TRIPMINE_ATTACH2, TripmineSound, 0)
+						self:AnimateAttack(ACT_SLAM_TRIPMINE_ATTACH, ACT_SLAM_TRIPMINE_ATTACH2, TripmineSound, 1)
 					end
 
 					local ang = tr_ent.HitNormal:Angle()
@@ -118,7 +120,6 @@ function SWEP:StickTripmine()
 					slam:SetPlacer(owner)
 					slam:Spawn()
 
-					self.Satchels["Tripmines"] = self.Satchels["Tripmines"] or {}
 					table.insert(self.Satchels["Tripmines"], slam)
 
 					timer.Simple(0.1, function()

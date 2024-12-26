@@ -9,21 +9,26 @@ function ENT:Use(ply)
 	if (IsValid(ply) and defusable) then
 		MineSweeper:StartGame(ply, self.field)
 
-		hook.Add("Minesweeper:Win", self, function(_ply, gameid, _field)
-			if (self.field.gameid == gameid) then
+		hook.Add("Minesweeper:Win", self, function(_ent, _ply, _gameid, field)
+			if (self.field.uuid == field.uuid) then
 				self:SetBodygroup(0, 0)
 				self:SetDefusable(false)
 			end
 		end)
 
-		hook.Add("Minesweeper:Lost", self, function(_ply, gameid, _f)
-			if (self.field.gameid == gameid) then
+		hook.Add("Minesweeper:Lost", self, function(_ent, _ply, _gameid, f)
+			if (self.field.uuid == f.uuid) then
 				self:StartExplode(true)
 			end
 		end)
 	elseif (not defusable) then
 		sound.Play(self.BeepSound, self:GetPos(), 65, 110, 0.7)
-		self:ActivateSLAM()
+		self.field = nil
+		timer.Simple(0.5, function()
+			if (IsValid(self)) then
+				self:ActivateSLAM()
+			end
+		end)
 	end
 end
 

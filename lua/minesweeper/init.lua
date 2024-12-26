@@ -27,6 +27,7 @@ function MineSweeper:CreateField(w, h, percentage_mines)
     f.w = w - 1
     f.h = h - 1
     f.field = {}
+    f.opened_fields = {}
     f.mines = math.Round(w * h * percentage_mines)
 
     if f.mines < 1 then
@@ -94,23 +95,25 @@ end
 
 function MineSweeper:Click(ply, gameid, w, h)
     if not (MineSweeper.Playing[ply] and MineSweeper.Playing[ply][gameid]) then return end
-    if MineSweeper.Playing[ply].deleted then return end
+    if MineSweeper.Playing[ply][gameid].deleted then return end
 
     local f = MineSweeper.Playing[ply][gameid]
 
     if f.field[w][h] == 9 then
-        MineSweeper.Playing[ply][gameid].end_time = os.time()
-        MineSweeper.Playing[ply][gameid].deleted = true
-        MineSweeper.Playing[ply][gameid].lost = true
+        f.end_time = os.time()
+        f.deleted = true
+        f.lost = true
         net.Start("MineSweeper:CloseGame")
         net.WriteUInt(gameid, 8)
         net.WriteUInt(w, 10)
         net.WriteUInt(h, 10)
         net.Send(ply)
 
-        hook.Run("Minesweeper:Lost",ply, gameid, f)
+        hook.Run("Minesweeper:Lost", ply, gameid, f)
         return
     end
+
+    table.insert(f.opened_fields, {x = w, y = h, value = f.field[w][h]})
 
     // send value of field
     net.Start("MineSweeper:Click")
