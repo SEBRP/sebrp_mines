@@ -15,6 +15,7 @@ SWEP.Secondary.Delay = 0.5
 SWEP.FiresUnderwater = false
 
 SWEP.Satchels = {
+	Start = {},
 	Tripmines = {}
 }
 SWEP.CurrentGroup = "Start"

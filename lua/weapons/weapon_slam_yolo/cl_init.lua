@@ -6,13 +6,21 @@ SWEP.Satchels = {}
 include("shared.lua")
 
 function SWEP:DrawHUD()
-
-	draw.RoundedBox(0, ScrW() / 2 - 200, ScrH() - 150, 400, 127, Color(0, 0, 0, 200))
-	draw.DrawText("SLAMs: " .. self:Clip1() .. " Group: " .. self.CurrentGroup, "Trebuchet24", ScrW() / 2, ScrH() - 150, Color(255, 255, 255, 255), TEXT_ALIGN_CENTER)
-	draw.DrawText("Left Click: Place/Throw SLAM", "Trebuchet24", ScrW() / 2, ScrH() - 125, Color(255, 255, 255, 255), TEXT_ALIGN_CENTER)
-	draw.DrawText("Right Click: Detonate SLAMs", "Trebuchet24", ScrW() / 2, ScrH() - 100, Color(255, 255, 255, 255), TEXT_ALIGN_CENTER)
-	draw.DrawText("Reload: Highlight Thrown SLAMs", "Trebuchet24", ScrW() / 2, ScrH() - 75, Color(255, 255, 255, 255), TEXT_ALIGN_CENTER)
-	draw.DrawText("Reload + Shift: Open Group Menu", "Trebuchet24", ScrW() / 2, ScrH() - 50, Color(255, 255, 255, 255), TEXT_ALIGN_CENTER)
+	if self.CurrentGroup == "Tripmines" then
+		draw.RoundedBox(0, ScrW() / 2 - 200, ScrH() - 150, 400, 127, Color(0, 0, 0, 200))
+		draw.DrawText("SLAMs: " .. self:Clip1() .. " Group: " .. self.CurrentGroup, "Trebuchet24", ScrW() / 2, ScrH() - 150, Color(255, 255, 255, 255), TEXT_ALIGN_CENTER)
+		draw.DrawText("Left Click: Place/Throw Tripmines", "Trebuchet24", ScrW() / 2, ScrH() - 125, Color(255, 255, 255, 255), TEXT_ALIGN_CENTER)
+		draw.DrawText("Right Click: Detonate Tripmines", "Trebuchet24", ScrW() / 2, ScrH() - 100, Color(255, 255, 255, 255), TEXT_ALIGN_CENTER)
+		draw.DrawText("Reload: Activate All Tripmines", "Trebuchet24", ScrW() / 2, ScrH() - 75, Color(255, 255, 255, 255), TEXT_ALIGN_CENTER)
+		draw.DrawText("Reload + Shift: Open Group Menu", "Trebuchet24", ScrW() / 2, ScrH() - 50, Color(255, 255, 255, 255), TEXT_ALIGN_CENTER)
+	else
+		draw.RoundedBox(0, ScrW() / 2 - 200, ScrH() - 150, 400, 127, Color(0, 0, 0, 200))
+		draw.DrawText("SLAMs: " .. self:Clip1() .. " Group: " .. self.CurrentGroup, "Trebuchet24", ScrW() / 2, ScrH() - 150, Color(255, 255, 255, 255), TEXT_ALIGN_CENTER)
+		draw.DrawText("Left Click: Place/Throw SLAM", "Trebuchet24", ScrW() / 2, ScrH() - 125, Color(255, 255, 255, 255), TEXT_ALIGN_CENTER)
+		draw.DrawText("Right Click: Detonate SLAMs", "Trebuchet24", ScrW() / 2, ScrH() - 100, Color(255, 255, 255, 255), TEXT_ALIGN_CENTER)
+		draw.DrawText("Reload: Highlight Thrown SLAMs", "Trebuchet24", ScrW() / 2, ScrH() - 75, Color(255, 255, 255, 255), TEXT_ALIGN_CENTER)
+		draw.DrawText("Reload + Shift: Open Group Menu", "Trebuchet24", ScrW() / 2, ScrH() - 50, Color(255, 255, 255, 255), TEXT_ALIGN_CENTER)
+	end
 end
 
 function SWEP:OpenMenu()
@@ -78,6 +86,8 @@ function SWEP:Reload()
 		self:OpenMenu()
 		return
 	end
+
+	if self.CurrentGroup == "Tripmines" then return end
 
 	self.DrawHalos = not self.DrawHalos
 

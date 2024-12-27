@@ -12,8 +12,18 @@ function SWEP:Think()
 	return true
 end
 
--- Reload does nothing
 function SWEP:Reload()
+	if not self.Cooldown then self.Cooldown = 0 end
+	if self.Cooldown > SysTime() then return end
+	self.Cooldown = SysTime() + 2
+
+	if self.CurrentGroup == "Tripmines" then
+		for _, slam in pairs(self.Satchels[self.CurrentGroup]) do
+			if (slam and IsValid(slam)) then
+				slam:SetDefusable(not slam:IsActive())
+			end
+		end
+	end
 end
 
 net.Receive("slam_yolo", function(_len, ply)
