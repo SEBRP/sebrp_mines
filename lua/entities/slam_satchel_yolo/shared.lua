@@ -29,5 +29,9 @@ function ENT:Initialize()
 		-- Even if the laser isn't used, change the bodygroup,
 		-- so you're be able to see weather it is defused or not.
 		self:SetBodygroup(0, 1)
+
+		if SERVER then
+			self:Arm()
+		end
 	end
 end
