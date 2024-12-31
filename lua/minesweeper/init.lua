@@ -75,20 +75,20 @@ function MineSweeper:CreateField(w, h, percentage_mines)
     local id = table.insert(self.Fields[key], f)
     self.Fields[key][id].uuid = key .. " : " .. tostring(id)
 
-    print("Created field " .. self.Fields[key][id].uuid)
-    local border = "--"
-    for _ = 0, f.w do
-        border = border .. "--"
-    end
-    print(border)
-    for j = 0, f.h do
-        local str = "|"
-        for i = 0, f.w do
-            str = str .. f.field[i][j] .. " "
-        end
-        print(str .. "|")
-    end
-    print(border)
+    //print("Created field " .. self.Fields[key][id].uuid)
+    //local border = "--"
+    //for _ = 0, f.w do
+    //    border = border .. "--"
+    //end
+    //print(border)
+    //for j = 0, f.h do
+    //    local str = "|"
+    //    for i = 0, f.w do
+    //        str = str .. f.field[i][j] .. " "
+    //    end
+    //    print(str .. "|")
+    //end
+    //print(border)
 
     return table.Copy(self.Fields[key][id])
 end
