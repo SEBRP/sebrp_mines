@@ -84,7 +84,7 @@ function SWEP:ThrowSatchel()
 
 
 			timer.Simple(0.1, function()
-				hook.Run("SEBRP.MinePlaced", owner, slam:EntIndex(), self.CurrentGroup)
+				hook.Run("SEBRP.MinePlaced", owner, slam, self.CurrentGroup)
 
 				net.Start("slam_yolo")
 				net.WriteEntity(slam)
@@ -127,7 +127,7 @@ function SWEP:StickTripmine()
 					table.insert(self.Satchels["Tripmines"], slam)
 
 					timer.Simple(0.1, function()
-						hook.Run("SEBRP.MinePlaced", owner, slam:EntIndex(), "Tripmines")
+						hook.Run("SEBRP.MinePlaced", owner, slam, "Tripmines")
 
 						net.Start("slam_yolo")
 						net.WriteEntity(slam)

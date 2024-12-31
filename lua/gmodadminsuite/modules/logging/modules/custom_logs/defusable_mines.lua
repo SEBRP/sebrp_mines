@@ -48,17 +48,18 @@ GAS.Logging:CreateMODULE({
     "Defusion",
     Color(255,145,0)
 }, {
-    ["SEBRP.DefusionStart"] = function(MODULE, ply, ent_index)
-        MODULE:Log(GAS.Logging:FormatPlayer(ply) .. " versucht die Mine " .. GAS.Logging:Highlight(ent_index) .. " zu entschärfen.")
+    ["SEBRP.DefusionStart"] = function(MODULE, ply, ent)
+        MODULE:Log(GAS.Logging:FormatEntity(ent) .. " | " .. GAS.Logging:FormatPlayer(ply) .. " versucht die Mine " .. GAS.Logging:Highlight(ent:EntIndex()) .. " zu entschärfen.")
     end,
-    ["SEBRP.MineDefused"] = function(MODULE, ply, placer, ent_index)
-        MODULE:Log(GAS.Logging:FormatPlayer(ply) .. " hat die Mine " .. GAS.Logging:Highlight(ent_index) .. " von " .. GAS.Logging:FormatPlayer(placer) .. " erfolgreich entschärft.")
+    ["SEBRP.MineDefused"] = function(MODULE, ply, placer, ent)
+        MODULE:Log(GAS.Logging:FormatEntity(ent) .. " | " .. GAS.Logging:FormatPlayer(ply) .. " hat die Mine " .. GAS.Logging:Highlight(ent:EntIndex()) .. " von " .. GAS.Logging:FormatPlayer(placer) .. " erfolgreich entschärft.")
     end,
-    ["SEBRP.MineDefusionFail"] = function(MODULE, ply, placer, ent_index)
-        MODULE:Log(GAS.Logging:FormatPlayer(ply) .. " hat versucht die Mine " .. GAS.Logging:Highlight(ent_index) .. " von " .. GAS.Logging:FormatPlayer(placer) .. " zu entschärfen, ist jedoch gescheitert und hat sie ausgelöst.")
+    ["SEBRP.MineDefusionFail"] = function(MODULE, ply, placer, ent)
+        MODULE:Log(GAS.Logging:FormatEntity(ent) .. " | " .. GAS.Logging:FormatPlayer(ply) .. " hat versucht die Mine " .. GAS.Logging:Highlight(ent:EntIndex()) .. " von " ..
+            GAS.Logging:FormatPlayer(placer) .. " zu entschärfen, ist jedoch gescheitert und hat sie ausgelöst.")
     end,
-    ["SEBRP.GeneratedGame"] = function(MODULE, mine_index, game)
-        MODULE:Log("Für die Mine " .. GAS.Logging:Highlight(mine_index) .. " wurde ein MineSweeper Spielfeld generiert: " .. GAS.Logging:Highlight(game.uuid))
+    ["SEBRP.GeneratedGame"] = function(MODULE, ent, game)
+        MODULE:Log(GAS.Logging:FormatEntity(ent) .. " | " .. "Für die Mine " .. GAS.Logging:Highlight(ent:EntIndex()) .. " wurde ein MineSweeper Spielfeld generiert: " .. GAS.Logging:Highlight(game.uuid))
     end,
 })
 
@@ -69,21 +70,21 @@ GAS.Logging:CreateMODULE({
     "Placement",
     Color(255,145,0)
 }, {
-    ["SEBRP.MinePlaced"] = function(MODULE, ply, index, group)
-        MODULE:Log(GAS.Logging:FormatPlayer(ply) .. " hat eine Mine " .. GAS.Logging:Highlight(index) .. " mit der Gruppe " .. GAS.Logging:Highlight(group) .. " platziert.")
+    ["SEBRP.MinePlaced"] = function(MODULE, ply, ent, group)
+        MODULE:Log(GAS.Logging:FormatEntity(ent) .. " | " .. GAS.Logging:FormatPlayer(ply) .. " hat eine Mine " .. GAS.Logging:Highlight(ent:EntIndex()) .. " mit der Gruppe " .. GAS.Logging:Highlight(group) .. " platziert.")
     end,
     ["SEBRP.TripmineToggled"] = function(MODULE, ply, changes)
         local changes_str = ""
         for _k,v in pairs(changes) do
-            changes_str = changes_str .. GAS.Logging:Highlight(v[1]) .. " (" .. GAS.Logging:Highlight(v[2] and "aktiviert" or "deaktiviert") .. "), "
+            changes_str = changes_str .. GAS.Logging:FormatEntity(v[1]) .. " " .. GAS.Logging:Highlight(v[1]:EntIndex()) .. " (" .. GAS.Logging:Highlight(v[2] and "aktiviert" or "deaktiviert") .. "), "
         end
         MODULE:Log(GAS.Logging:FormatPlayer(ply) .. " hat die folgenden Modi von Tripmines geändert: " .. changes_str)
     end,
-    ["SEBRP.MineExploded"] = function(MODULE, ply, index)
-        MODULE:Log("Die Mine " .. GAS.Logging:Highlight(index) .. " von " .. GAS.Logging:FormatPlayer(ply) .. " ist explodiert.")
+    ["SEBRP.MineExploded"] = function(MODULE, ply, ent_index)
+        MODULE:Log("Die Mine " .. GAS.Logging:Highlight(ent_index) .. " von " .. GAS.Logging:FormatPlayer(ply) .. " ist explodiert.")
     end,
-    ["SEBRP.MineTriggered"] = function(MODULE, ent, placer, ent_index)
-        MODULE:Log(GAS.Logging:FormatPlayer(ent) .. " hat die Lasermine " .. GAS.Logging:Highlight(ent_index) .. " von " .. GAS.Logging:FormatPlayer(placer) .. " ausgelöst.")
+    ["SEBRP.MineTriggered"] = function(MODULE, triggerer, placer, ent_index)
+        MODULE:Log(GAS.Logging:FormatPlayer(triggerer) .. " hat die Lasermine " .. GAS.Logging:Highlight(ent_index) .. " von " .. GAS.Logging:FormatPlayer(placer) .. " ausgelöst.")
     end,
     ["SEBRP.TripmineTriggered"] = function(MODULE, ply, changes, group)
         local changes_str = ""

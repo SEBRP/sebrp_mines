@@ -8,21 +8,21 @@ function ENT:Use(ply)
 
 	if (IsValid(ply) and defusable) then
 		MineSweeper:StartGame(ply, self.field)
-		hook.Run("SEBRP.DefusionStart", ply, self:EntIndex())
+		hook.Run("SEBRP.DefusionStart", ply, self)
 
 		hook.Add("Minesweeper:Win", self, function(_ent, def_ply, _gameid, field)
 			if (self.field.uuid == field.uuid) then
 				self:SetBodygroup(0, 0)
 				self:SetDefusable(false)
 				self:Remove()
-				hook.Run("SEBRP.MineDefused", def_ply, placer, self:EntIndex())
+				hook.Run("SEBRP.MineDefused", def_ply, placer, self)
 			end
 		end)
 
 		hook.Add("Minesweeper:Lost", self, function(_ent, def_ply, _gameid, f)
 			if (self.field.uuid == f.uuid) then
 				self:StartExplode(true)
-				hook.Run("SEBRP.MineDefusionFail", def_ply, placer, self:EntIndex())
+				hook.Run("SEBRP.MineDefusionFail", def_ply, placer, self)
 			end
 		end)
 	elseif (not defusable) then
@@ -39,7 +39,7 @@ end
 function ENT:Arm()
 	if not self.field then
 		self.field = MineSweeper:CreateField(10, 10, .15)
-		hook.Run("SEBRP.GeneratedGame", self:EntIndex(), self.field)
+		hook.Run("SEBRP.GeneratedGame", self, self.field)
 	end
 end
 

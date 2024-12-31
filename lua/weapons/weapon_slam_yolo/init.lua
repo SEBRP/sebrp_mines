@@ -21,7 +21,7 @@ function SWEP:Reload()
 		local changed = {}
 		for _, slam in pairs(self.Satchels[self.CurrentGroup]) do
 			if (slam and IsValid(slam)) then
-				table.insert(changed, {slam:EntIndex(), not slam:IsActive()})
+				table.insert(changed, {slam, not slam:IsActive()})
 				slam:SetDefusable(not slam:IsActive())
 			end
 		end
