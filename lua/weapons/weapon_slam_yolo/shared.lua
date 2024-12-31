@@ -82,7 +82,10 @@ function SWEP:ThrowSatchel()
 			self.Satchels[self.CurrentGroup] = self.Satchels[self.CurrentGroup] or {}
 			table.insert(self.Satchels[self.CurrentGroup], slam)
 
+
 			timer.Simple(0.1, function()
+				hook.Run("SEBRP.MinePlaced", owner, slam:EntIndex(), self.CurrentGroup)
+
 				net.Start("slam_yolo")
 				net.WriteEntity(slam)
 				net.WriteEntity(self)
@@ -124,6 +127,8 @@ function SWEP:StickTripmine()
 					table.insert(self.Satchels["Tripmines"], slam)
 
 					timer.Simple(0.1, function()
+						hook.Run("SEBRP.MinePlaced", owner, slam:EntIndex(), "Tripmines")
+
 						net.Start("slam_yolo")
 						net.WriteEntity(slam)
 						net.WriteEntity(self)
@@ -180,10 +185,15 @@ function SWEP:SecondaryAttack()
 		end
 		self:EmitSound(DetonatorSound)
 
+		local activated = {}
 		for _, slam in pairs(self.Satchels[self.CurrentGroup]) do
 			if (slam and IsValid(slam) and slam:IsActive()) then
 				slam:StartExplode(true)
+				table.insert(activated, slam:EntIndex())
 			end
+		end
+		if (table.Count(activated) > 0) then
+			hook.Run("SEBRP.TripmineTriggered", owner, activated, self.CurrentGroup)
 		end
 
 		self:Deploy()

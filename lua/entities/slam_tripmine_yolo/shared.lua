@@ -2,6 +2,8 @@ DEFINE_BASECLASS("slam_base_yolo")
 
 function ENT:Initialize()
 	if (IsValid(self)) then
+
+		self.IsTripmine = true
 		self:SetModel(self.Model)
 
 		if SERVER then

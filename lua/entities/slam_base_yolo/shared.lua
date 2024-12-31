@@ -10,6 +10,7 @@ ENT.Model = Model("models/weapons/w_slam.mdl")
 
 ENT.BlastRadius = 200
 ENT.BlastDamage = 1000
+ENT.IsSEBRPMine = true
 
 AccessorFunc(ENT, "Placer", "Placer") -- using Placer instead of Owner, so everyone can damage the SLAM
 
@@ -48,13 +49,19 @@ function ENT:Explode(checkActive)
 	if (IsValid(self) and !self.Exploding) then
 		if (checkActive and !self:IsActive()) then return end
 		self.Exploding = true
+		self:EmitSound(self.ExplosionSound, 60, math.random(125, 150))
+
 		local pos = self:GetPos()
 		local radius = self.BlastRadius
 		local damage = self.BlastDamage
+		local dmg = DamageInfo()
+		dmg:SetDamageType(DMG_BLAST)
+		dmg:SetDamage(damage)
+		dmg:SetInflictor(self)
+		dmg:SetAttacker(self:GetPlacer())
+		dmg:SetDamageForce(self:GetUp() * 1000)
 
-		self:EmitSound(self.ExplosionSound, 60, math.random(125, 150))
-
-		util.BlastDamage(self, self:GetPlacer(), pos, radius, damage)
+		util.BlastDamageInfo( dmg, pos, radius)
 
 		local effect = EffectData()
 		effect:SetStart(pos)
@@ -64,6 +71,7 @@ function ENT:Explode(checkActive)
 		effect:SetMagnitude(damage)
 		util.Effect("Explosion", effect, true, true)
 
+		hook.Run("SEBRP.MineExploded", self:GetPlacer(), self:EntIndex())
 		self:Remove()
 	end
 end

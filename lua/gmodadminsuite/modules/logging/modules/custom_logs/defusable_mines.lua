@@ -1,55 +1,95 @@
 /*
-    Formatting Options (usage: MODULE:Log("{1} blabla", GAS.Logging:FormatPlayer(ply)) )
-        GAS.Logging:FormatPlayer(ply)                       // gibt extra Infos zum Spieler (HP usw)
-        GAS.Logging:FormatUsergroup(usergroup)              // färbt nach voreingestellter Farbe ein
-        GAS.Logging:FormatEntity(ent)                       // gibt extra Infos zum Entity (Owner usw)
-        GAS.Logging:FormatProp(model_or_ent)                // gibt extra Infos zum Prop (modelpfad usw)
-        GAS.Logging:FormatVehicle(ent, no_driver)           // gibt extra Infos zum Vehicle (driver usw)
-        GAS.Logging:FormatTeam(team_index)                  // ("team" glua library) farbe und name usw
-        GAS.Logging:FormatMoney(amnt)                       // mit $ und farbe
-        GAS.Logging:FormatWeapon(wep)                       // gibt extra Infos zur Waffe (Ammo usw)
-        GAS.Logging:FormatAmmo(ammo_name)                   // gibt extra Infos zur Munition (AmmoType usw)
-        GAS.Logging:FormatDamage(dmginfo)                   // gibt extra Infos zum Schaden (Typ usw)
-        GAS.Logging:FormatCountry(country)                  // gibt extra Flagge / beispiel in den Player Connect Logs
-        GAS.Logging:Escape(str)                             // escaped den Text wie unpack oder concat
-        GAS.Logging:Highlight(str)                          // färbt den Text in der Highlight Farbe ein
-
-GAS.Logging:CreateMODULE(
-    infos: table
-            [1] = category
-            [2] = name
-            [3] = color (optional)
-    hooks: table
-            [hook_name] = function(MODULE, ...) end
-    setup: function() end(optional)
-            return false to cancel adding the hooks
-)
-
-GAS.Logging:CreateMODULE({
-    "Player Events",
-    "Connections",
-    Color(0,255,0)
-}, {
-    ["PlayerInitialSpawn"] = function(MODULE, ...)
-        MODULE:Log(GAS.Logging:FormatPlayer(ply) .. ": " .. GAS.Logging:Highlight("[OOC]") .. " " .. GAS.Logging:Escape(args))
-    end,
-    ["player_connect"] = function(MODULE, ...)
-end
-}, function()
-    gameevent.Listen("player_connect")
-    return true
-end)
-
+    GAS.Logging:FormatPlayer(ply)                       // gibt extra Infos zum Spieler (HP usw)
+    GAS.Logging:FormatEntity(ent)                       // gibt extra Infos zum Entity (Owner usw)
+    GAS.Logging:FormatWeapon(wep)                       // gibt extra Infos zur Waffe (Ammo usw)
+    GAS.Logging:FormatDamage(dmginfo)                   // gibt extra Infos zum Schaden (Typ usw)
+    GAS.Logging:Highlight(str)                          // färbt den Text in der Highlight Farbe ein
 */
 
+// Schaden/Explosion
 GAS.Logging:CreateMODULE({
-    "Player Events",
-    "Connections",
-    Color(0,255,0)
+    "SEBRP Mines",
+    "Damage",
+    Color(255,145,0)
 }, {
-    ["PlayerInitialSpawn"] = function(MODULE, ply, ...)
-        MODULE:Log(GAS.Logging:FormatPlayer(ply) .. ": " .. GAS.Logging:Highlight("[OOC]") .. " " .. GAS.Logging:Escape(args))
+    ["EntityTakeDamage"] = function(MODULE, target, dmginfo)
+        local mine_ent = dmginfo:GetInflictor()
+        if not (IsValid(mine_ent) and IsValid(target)) then return end
+        if not (mine_ent.IsSEBRPMine or target.IsSEBRPMine) then return end
+
+        local start_str = GAS.Logging:FormatEntity(dmginfo:GetAttacker()) .. " mit " .. GAS.Logging:FormatEntity(mine_ent)
+        if mine_ent.IsSEBRPMine then
+            start_str = GAS.Logging:Highlight(mine_ent:EntIndex()) .. " von " .. GAS.Logging:FormatPlayer(dmginfo:GetAttacker())
+            if mine_ent.IsTripmine then
+                start_str = "Die Lasermine " .. start_str
+            else
+                start_str = "Die Mine " .. start_str
+            end
+        end
+
+        local target_str = GAS.Logging:FormatEntity(target) .. " " .. dmginfo:GetDamage() ..  " Schaden zugefügt."
+        if target.IsSEBRPMine then
+            target_str = " die Mine " .. GAS.Logging:Highlight(target:EntIndex()) .. " ausgelöst."
+        end
+
+        if mine_ent:EntIndex() == target:EntIndex() then
+            return
+        end
+
+        MODULE:Log(start_str .. " hat " .. target_str)
     end,
-}, function()
-    return true
-end)
+})
+
+// Defused
+// Defused Fail
+// Generiertes MineSweeper Spielfeld
+GAS.Logging:CreateMODULE({
+    "SEBRP Mines",
+    "Defusion",
+    Color(255,145,0)
+}, {
+    ["SEBRP.DefusionStart"] = function(MODULE, ply, ent_index)
+        MODULE:Log(GAS.Logging:FormatPlayer(ply) .. " versucht die Mine " .. GAS.Logging:Highlight(ent_index) .. " zu entschärfen.")
+    end,
+    ["SEBRP.MineDefused"] = function(MODULE, ply, placer, ent_index)
+        MODULE:Log(GAS.Logging:FormatPlayer(ply) .. " hat die Mine " .. GAS.Logging:Highlight(ent_index) .. " von " .. GAS.Logging:FormatPlayer(placer) .. " erfolgreich entschärft.")
+    end,
+    ["SEBRP.MineDefusionFail"] = function(MODULE, ply, placer, ent_index)
+        MODULE:Log(GAS.Logging:FormatPlayer(ply) .. " hat versucht die Mine " .. GAS.Logging:Highlight(ent_index) .. " von " .. GAS.Logging:FormatPlayer(placer) .. " zu entschärfen, ist jedoch gescheitert und hat sie ausgelöst.")
+    end,
+    ["SEBRP.GeneratedGame"] = function(MODULE, mine_index, game)
+        MODULE:Log("Für die Mine " .. GAS.Logging:Highlight(mine_index) .. " wurde ein MineSweeper Spielfeld generiert: " .. GAS.Logging:Highlight(game.uuid))
+    end,
+})
+
+// Platziert
+// Tripmines Toggle via Swep
+GAS.Logging:CreateMODULE({
+    "SEBRP Mines",
+    "Placement",
+    Color(255,145,0)
+}, {
+    ["SEBRP.MinePlaced"] = function(MODULE, ply, index, group)
+        MODULE:Log(GAS.Logging:FormatPlayer(ply) .. " hat eine Mine " .. GAS.Logging:Highlight(index) .. " mit der Gruppe " .. GAS.Logging:Highlight(group) .. " platziert.")
+    end,
+    ["SEBRP.TripmineToggled"] = function(MODULE, ply, changes)
+        local changes_str = ""
+        for _k,v in pairs(changes) do
+            changes_str = changes_str .. GAS.Logging:Highlight(v[1]) .. " (" .. GAS.Logging:Highlight(v[2] and "aktiviert" or "deaktiviert") .. "), "
+        end
+        MODULE:Log(GAS.Logging:FormatPlayer(ply) .. " hat die folgenden Modi von Tripmines geändert: " .. changes_str)
+    end,
+    ["SEBRP.MineExploded"] = function(MODULE, ply, index)
+        MODULE:Log("Die Mine " .. GAS.Logging:Highlight(index) .. " von " .. GAS.Logging:FormatPlayer(ply) .. " ist explodiert.")
+    end,
+    ["SEBRP.MineTriggered"] = function(MODULE, ent, placer, ent_index)
+        MODULE:Log(GAS.Logging:FormatPlayer(ent) .. " hat die Lasermine " .. GAS.Logging:Highlight(ent_index) .. " von " .. GAS.Logging:FormatPlayer(placer) .. " ausgelöst.")
+    end,
+    ["SEBRP.TripmineTriggered"] = function(MODULE, ply, changes, group)
+        local changes_str = ""
+        for _k,v in pairs(changes) do
+            changes_str = changes_str .. GAS.Logging:Highlight(v) .. ", "
+        end
+        MODULE:Log(GAS.Logging:FormatPlayer(ply) .. " hat die Minen der Gruppe " .. GAS.Logging:Highlight(group) .. " ausgelöst per Fernsteuerung: " .. changes_str)
+    end,
+})

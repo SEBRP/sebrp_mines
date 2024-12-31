@@ -18,10 +18,16 @@ function SWEP:Reload()
 	self.Cooldown = SysTime() + 2
 
 	if self.CurrentGroup == "Tripmines" then
+		local changed = {}
 		for _, slam in pairs(self.Satchels[self.CurrentGroup]) do
 			if (slam and IsValid(slam)) then
+				table.insert(changed, {slam:EntIndex(), not slam:IsActive()})
 				slam:SetDefusable(not slam:IsActive())
 			end
+		end
+
+		if #changed > 0 then
+			hook.Run("SEBRP.TripmineToggled", self:GetOwner(), changed)
 		end
 	end
 end
