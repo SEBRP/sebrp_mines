@@ -2,6 +2,7 @@
 
 TODO:
 
+- Neues Scalable Frame einbauen!
 - mode so no laser appears, they explode on damage or when a linked on explodes
 - mode to link all placed satchels, so if one explodes all other explode too
 
