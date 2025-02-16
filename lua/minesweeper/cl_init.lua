@@ -96,63 +96,65 @@ function PANEL:Setup(width, height, mines, gameid, opened_fields)
 
     self.header.title:SetText("Minesweeper - " .. self.width + 1 .. "x" .. self.height + 1 .. " - " .. self.mines .. " Mines")
 
-    self.body.frame = vgui.Create("Yolo.ZoomFrame", self.body)
+    self.body.frame = vgui.Create("Yolo.ScalableFrame", self.body)
     self.body.frame:Dock(FILL)
-    self.body.frame.canvas:SetDrawSquares(false)
+    self.body.frame:SetZoomToMousePointer(false)
+    self.body.frame:SetDrawMaterialBackground(false)
 
-    // Get Ratio of w and h and edit canvas size
-    local ratio = self.width / self.height
-    if ratio > 1 then
-        self.body.frame.canvas:SetWide(self.body.frame.canvas:GetWide())
-        self.body.frame.canvas:SetTall(self.body.frame.canvas:GetWide() / ratio)
-    else
-        self.body.frame.canvas:SetWide(self.body.frame.canvas:GetWide())
-        self.body.frame.canvas:SetTall(self.body.frame.canvas:GetWide() * ratio)
-    end
+    self.body.frame.RenderOver = function(pnl, w, h)
+        local r_width = self.width + 1
+        local r_height = self.height + 1
 
-    self.body.frame:AddCanvasPaintOver(function(_s, w, h)
-        local w_1, h_1 = w * .8, h * .8
-        local offset_w, offset_h = w * .1, h * .1
+        local box_len = math.Round(math.min(w / r_width, h / r_height) * .8)
+        local field_len = box_len - box_len * .1
+        local field_offset = box_len * .05
 
-        local len_w = w_1 / (self.width + 1)
-        local len_h = h_1 / (self.height + 1)
+        local start_pos = {x = (w - box_len * r_width) * .5, y = (h - box_len * r_height) * .5}
+        local end_pos = {x = start_pos.x + box_len * r_width, y = start_pos.y + box_len * r_height}
 
         surface.SetDrawColor(211, 208, 208)
-        for i = 0, self.width do
-            surface.DrawLine(offset_w + i * len_w, offset_h, offset_w + i * len_w, h - offset_h)
-            for j = 0, self.height do
-                surface.DrawLine(offset_w, offset_h + j * len_h, w - offset_w, offset_h + j * len_h)
+        for i = 0, r_width do
+            surface.DrawLine(start_pos.x + i * box_len, start_pos.y, start_pos.x + i * box_len, end_pos.y)
+            for j = 0, r_height do
+                surface.DrawLine(start_pos.x, start_pos.y + j * box_len, end_pos.x, start_pos.y + j * box_len)
+
+                if i == r_width or j == r_height then continue end
 
                 // draw the value if exists
                 if self.field[i][j] == -2 then
-                    draw.SimpleText("M", "Trebuchet24", i * len_w + len_w / 2 + offset_w, j * len_h + len_h / 2 + offset_h, Color(255, 0, 0), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+                    draw.SimpleText("M", "Trebuchet24", start_pos.x + i * box_len + box_len / 2, start_pos.y + j * box_len + box_len / 2, Color(255, 0, 0), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
                 elseif self.field[i][j] == -1 then
-                    draw.RoundedBox(0, i * len_w + len_w / 10 + offset_w, j * len_h + len_h / 10 + offset_h, len_w - len_w / 5, len_h - len_h / 5, Color(91, 85, 85))
+                    local color_field = Color(91, 85, 85)
+                    local mouse_x, mouse_y = input.GetCursorPos()
+                    local field_x, field_y = pnl.Canvas:ScreenToLocal( mouse_x, mouse_y )
+                    // WIP
+                    if field_x and field_x == i and field_y == j then
+                        color_field = Color(255, 255, 255)
+                    end
+                    draw.RoundedBox(0, start_pos.x + i * box_len + field_offset, start_pos.y + j * box_len + field_offset, field_len, field_len, color_field)
                     surface.SetDrawColor(211, 208, 208)
                 elseif self.field[i][j] != 0 then
-                    draw.SimpleText(self.field[i][j], "Trebuchet24", i * len_w + len_w / 2 + offset_w, j * len_h + len_h / 2 + offset_h, Color(0, 68, 255), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+                    draw.SimpleText(self.field[i][j], "Trebuchet24", start_pos.x + i * box_len + box_len / 2, start_pos.y + j * box_len + box_len / 2, Color(0, 68, 255), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
                 end
             end
         end
-        surface.DrawLine((self.width + 1) * len_w + offset_w, offset_h, (self.width + 1) * len_w + offset_w, h - offset_h)
-        surface.DrawLine(offset_w, (self.height + 1) * len_h + offset_h, w - offset_w, (self.height + 1) * len_h + offset_h)
-    end)
+    end
 
-    self.body.frame.canvas.OnClick = function(pnl, key)
-        local mouse_x, mouse_y = input.GetCursorPos()
-        local field_x, field_y = pnl:ScreenToLocal( mouse_x, mouse_y )
-        field_x = field_x - pnl:GetWide() * .1
-        field_y = field_y - pnl:GetTall() * .1
-        field_x = math.floor(field_x / ((pnl:GetWide() * .8) / (self.width + 1)))
-        field_y = math.floor(field_y / ((pnl:GetTall() * .8) / (self.height + 1)))
-
-        if field_x < 0 or field_x > self.width or field_y < 0 or field_y > self.height then return end
-
-        if key == MOUSE_LEFT then
-            self:Click(field_x, field_y)
-        elseif key == MOUSE_RIGHT then
-            self:Flag(field_x, field_y)
-        end
+    self.body.frame.DoClick = function(pnl, key)
+//        local mouse_x, mouse_y = input.GetCursorPos()
+//        local field_x, field_y = pnl:ScreenToLocal( mouse_x, mouse_y )
+//        field_x = field_x - pnl:GetWide() * .1
+//        field_y = field_y - pnl:GetTall() * .1
+//        field_x = math.floor(field_x / ((pnl:GetWide() * .8) / (self.width + 1)))
+//        field_y = math.floor(field_y / ((pnl:GetTall() * .8) / (self.height + 1)))
+//
+//        if field_x < 0 or field_x > self.width or field_y < 0 or field_y > self.height then return end
+//
+//        if key == MOUSE_LEFT then
+//            self:Click(field_x, field_y)
+//        elseif key == MOUSE_RIGHT then
+//            self:Flag(field_x, field_y)
+//        end
     end
 end
 
@@ -326,8 +328,6 @@ function PANEL:Lost(x, y)
 end
 
 vgui.Register("Minesweeper", PANEL, "EditablePanel")
-
-
 
 net.Receive("Minesweeper:OpenGame", function()
     local data = net.ReadFieldInfo()
