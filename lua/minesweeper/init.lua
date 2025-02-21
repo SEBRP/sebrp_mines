@@ -146,11 +146,9 @@ end
 
 net.Receive("MineSweeper:CloseGame", function(_len, ply)
     local gameid = net.ReadUInt(8)
-    print(ply:Nick() .. " closed game " .. gameid)
 
     MineSweeper.Playing[ply] = MineSweeper.Playing[ply] or {}
     MineSweeper.Playing[ply][gameid] = MineSweeper.Playing[ply][gameid] or {}
-    MineSweeper.Playing[ply][gameid]["deleted"] = true
 
     hook.Run("Minesweeper:ClosedUI", ply, gameid)
 end)
@@ -178,8 +176,8 @@ net.Receive("MineSweeper:Win", function(_len, ply)
     MineSweeper.Playing[ply] = MineSweeper.Playing[ply] or {}
     if not MineSweeper.Playing[ply][gameid] then return end
     if MineSweeper.Playing[ply][gameid].deleted then return end
-    MineSweeper.Playing[ply][gameid]["deleted"] = true
-    MineSweeper.Playing[ply][gameid]["win"] = true
+    MineSweeper.Playing[ply][gameid].deleted = true
+    MineSweeper.Playing[ply][gameid].win = true
 
     hook.Run("Minesweeper:Win", ply, gameid, MineSweeper.Playing[ply][gameid])
 end)

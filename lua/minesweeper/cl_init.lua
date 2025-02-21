@@ -1,3 +1,52 @@
+local flag = Material("icon16/flag_red.png")
+local mine = Material("icon16/bomb.png")
+local color_blue = Color(0, 0, 255)
+local color_green = Color(0, 255, 0)
+local color_red = Color(255, 0, 0)
+local color_purple = Color(197, 0, 197)
+local color_orange = Color(255, 128, 0)
+local color_turquoise = Color(0, 255, 255)
+local color_gray = Color(128, 128, 128)
+local color_black = Color(0, 0, 0)
+local color_white = Color(255, 255, 255)
+
+local function color_number(num)
+    if num == 1 then
+        return color_blue
+    elseif num == 2 then
+        return color_green
+    elseif num == 3 then
+        return color_red
+    elseif num == 4 then
+        return color_purple
+    elseif num == 5 then
+        return color_orange
+    elseif num == 6 then
+        return color_turquoise
+    elseif num == 7 then
+        return color_gray
+    elseif num == 8 then
+        return color_black
+    end
+
+    return color_white
+end
+
+function draw.Circle( x, y, radius, seg )
+    local cir = {}
+
+    table.insert( cir, { x = x, y = y, u = 0.5, v = 0.5 } )
+    for i = 0, seg do
+        local a = math.rad( ( i / seg ) * -360 )
+        table.insert( cir, { x = x + math.sin( a ) * radius, y = y + math.cos( a ) * radius, u = math.sin( a ) / 2 + 0.5, v = math.cos( a ) / 2 + 0.5 } )
+    end
+
+    local a = math.rad( 0 ) // This is needed for non absolute segment counts
+    table.insert( cir, { x = x + math.sin( a ) * radius, y = y + math.cos( a ) * radius, u = math.sin( a ) / 2 + 0.5, v = math.cos( a ) / 2 + 0.5 } )
+
+    surface.DrawPoly( cir )
+end
+
 local PANEL = {}
 
 function PANEL:Init()
@@ -100,61 +149,88 @@ function PANEL:Setup(width, height, mines, gameid, opened_fields)
     self.body.frame:Dock(FILL)
     self.body.frame:SetZoomToMousePointer(false)
     self.body.frame:SetDrawMaterialBackground(false)
+    self.body.frame:SetAllowChildrenMove(false)
 
-    self.body.frame.RenderOver = function(pnl, w, h)
-        local r_width = self.width + 1
-        local r_height = self.height + 1
+    self.body.frame.RenderUnder = function(_pnl, w, h)
+        local r_w, r_h = self.width + 1, self.height + 1
+        local box_len = math.Round(math.min(w * .8 / r_w, h * .8 / r_h))
 
-        local box_len = math.Round(math.min(w / r_width, h / r_height) * .8)
-        local field_len = box_len - box_len * .1
-        local field_offset = box_len * .05
-
-        local start_pos = {x = (w - box_len * r_width) * .5, y = (h - box_len * r_height) * .5}
-        local end_pos = {x = start_pos.x + box_len * r_width, y = start_pos.y + box_len * r_height}
+        local start_pos = {x = (w - box_len * r_w) * .5, y = (h - box_len * r_h) * .5}
+        local end_pos = {x = start_pos.x + box_len * r_w, y = start_pos.y + box_len * r_h}
 
         surface.SetDrawColor(211, 208, 208)
-        for i = 0, r_width do
+
+        for i = 0, r_w do
             surface.DrawLine(start_pos.x + i * box_len, start_pos.y, start_pos.x + i * box_len, end_pos.y)
-            for j = 0, r_height do
-                surface.DrawLine(start_pos.x, start_pos.y + j * box_len, end_pos.x, start_pos.y + j * box_len)
+        end
+        for i = 0, r_h do
+            surface.DrawLine(start_pos.x, start_pos.y + i * box_len, end_pos.x, start_pos.y + i * box_len)
+        end
 
-                if i == r_width or j == r_height then continue end
+        for i = 0, r_w * r_h - 1 do
+            local x = i % r_w
+            local y = math.floor(i / r_w)
 
-                // draw the value if exists
-                if self.field[i][j] == -2 then
-                    draw.SimpleText("M", "Trebuchet24", start_pos.x + i * box_len + box_len / 2, start_pos.y + j * box_len + box_len / 2, Color(255, 0, 0), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
-                elseif self.field[i][j] == -1 then
-                    local color_field = Color(91, 85, 85)
-                    local mouse_x, mouse_y = input.GetCursorPos()
-                    local field_x, field_y = pnl.Canvas:ScreenToLocal( mouse_x, mouse_y )
-                    // WIP
-                    if field_x and field_x == i and field_y == j then
-                        color_field = Color(255, 255, 255)
-                    end
-                    draw.RoundedBox(0, start_pos.x + i * box_len + field_offset, start_pos.y + j * box_len + field_offset, field_len, field_len, color_field)
-                    surface.SetDrawColor(211, 208, 208)
-                elseif self.field[i][j] != 0 then
-                    draw.SimpleText(self.field[i][j], "Trebuchet24", start_pos.x + i * box_len + box_len / 2, start_pos.y + j * box_len + box_len / 2, Color(0, 68, 255), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
-                end
+            if self.field[x][y] == -3 then
+                // Mine
+                surface.SetDrawColor(211, 208, 208)
+                surface.DrawRect(start_pos.x + x * box_len + 2, start_pos.y + y * box_len + 2, box_len - 3, box_len - 3)
+
+                surface.SetDrawColor(255, 255, 255)
+                surface.SetMaterial(mine)
+                local half_box_len = (box_len - 3) / 2
+                surface.DrawTexturedRect(start_pos.x + x * box_len + (box_len - half_box_len) / 2, start_pos.y + y * box_len + (box_len - half_box_len) / 2, half_box_len, half_box_len)
+            elseif self.field[x][y] == -2 then
+                // Flag
+                surface.SetDrawColor(211, 208, 208)
+                surface.DrawRect(start_pos.x + x * box_len + 2, start_pos.y + y * box_len + 2, box_len - 3, box_len - 3)
+
+                surface.SetDrawColor(255, 255, 255)
+                surface.SetMaterial(flag)
+                local half_box_len = (box_len - 3) / 2
+                surface.DrawTexturedRect(start_pos.x + x * box_len + (box_len - half_box_len) / 2, start_pos.y + y * box_len + (box_len - half_box_len) / 2, half_box_len, half_box_len)
+            elseif self.field[x][y] == -1 then
+                // Unknown
+                surface.SetDrawColor(211, 208, 208)
+                surface.DrawRect(start_pos.x + x * box_len + 2, start_pos.y + y * box_len + 2, box_len - 3, box_len - 3)
+            elseif self.field[x][y] == 0 then
+                // Empty
+                surface.SetDrawColor(78, 78, 78)
+                surface.DrawRect(start_pos.x + x * box_len + 2, start_pos.y + y * box_len + 2, box_len - 3, box_len - 3)
+            else
+                // Draw Number
+                draw.SimpleText(self.field[x][y], "Trebuchet24", start_pos.x + x * box_len + box_len / 2, start_pos.y + y * box_len + box_len / 2, color_number(self.field[x][y]), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
             end
         end
     end
 
+    self.body.frame.RenderOver = function(pnl, _w, _h)
+        // Draw a Circle where the mouse is
+        local mouse_x, mouse_y = input.GetCursorPos()
+        local field_x, field_y = pnl.Canvas:ScreenToLocal(mouse_x, mouse_y)
+
+        surface.SetDrawColor( 255, 0, 0, 125)
+        draw.NoTexture()
+        draw.Circle( field_x, field_y, 25, 25)
+    end
+
     self.body.frame.DoClick = function(pnl, key)
-//        local mouse_x, mouse_y = input.GetCursorPos()
-//        local field_x, field_y = pnl:ScreenToLocal( mouse_x, mouse_y )
-//        field_x = field_x - pnl:GetWide() * .1
-//        field_y = field_y - pnl:GetTall() * .1
-//        field_x = math.floor(field_x / ((pnl:GetWide() * .8) / (self.width + 1)))
-//        field_y = math.floor(field_y / ((pnl:GetTall() * .8) / (self.height + 1)))
-//
-//        if field_x < 0 or field_x > self.width or field_y < 0 or field_y > self.height then return end
-//
-//        if key == MOUSE_LEFT then
-//            self:Click(field_x, field_y)
-//        elseif key == MOUSE_RIGHT then
-//            self:Flag(field_x, field_y)
-//        end
+        local w, h = pnl.Canvas:GetSize()
+        local r_w, r_h = self.width + 1, self.height + 1
+        local box_len = math.Round(math.min(w * .8 / r_w, h * .8 / r_h))
+        local start_pos = {x = (w - box_len * r_w) * .5, y = (h - box_len * r_h) * .5}
+
+        local mouse_x, mouse_y = pnl.Canvas:ScreenToLocal(input.GetCursorPos())
+        local field_x = math.floor((mouse_x - start_pos.x) / box_len)
+        local field_y = math.floor((mouse_y - start_pos.y) / box_len)
+
+        if field_x < 0 or field_x > self.width or field_y < 0 or field_y > self.height then return end
+
+        if key == MOUSE_LEFT then
+            self:Click(field_x, field_y)
+        elseif key == MOUSE_RIGHT then
+            self:Flag(field_x, field_y)
+        end
     end
 end
 
@@ -168,6 +244,8 @@ function PANEL:Paint(w, h)
 end
 
 function PANEL:MultiClick(tbl)
+
+    if self.end_time then return end
 
     if timer.Exists("Minesweeper:MultiClick") then
         table.Add(self.waiting, tbl)
@@ -205,6 +283,8 @@ end
 
 function PANEL:Click(x, y)
 
+    if self.end_time then return end
+
     if self.field[x][y] == -2 then self:Flag(x, y) return end // remove flag on click
     if self.field[x][y] != -1 then self:Reveal(x, y) return end // check if we know sth more about its neighbours
     if self.requested[x] and self.requested[x][y] then return end // already requested
@@ -220,6 +300,9 @@ function PANEL:Click(x, y)
 end
 
 function PANEL:Flag(x, y)
+
+    if self.end_time then return end
+
     if self.field[x][y] == -2 then // remove flag
         self.found_mines = self.found_mines - 1
         self.field[x][y] = -1
@@ -276,6 +359,9 @@ function PANEL:Reveal(x, y)
 end
 
 function PANEL:CheckWin()
+
+    if self.end_time then return end
+
     local not_opened = 0
     // count how many fields are not opened
     for i = 0, self.width do
@@ -323,6 +409,8 @@ function PANEL:Lost(x, y)
             self:Remove()
         end
     end)
+
+    self.field[x][y] = -3 // mine
 
     hook.Run("Minesweeper:Lost", self.gameid, {self.mines, self.width, self.height}, self.end_time - self.start_time, x, y)
 end
