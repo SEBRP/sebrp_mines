@@ -1,7 +1,7 @@
 SWEP.Author = "Zaratusa, YoloTM"
 
 SWEP.Base = "weapon_base"
-SWEP.Category = "SEB:RP"
+SWEP.Category = "SEB:RP - Mines"
 SWEP.Spawnable = true
 SWEP.AdminOnly = false
 SWEP.PrintName = "Trip Mine (Defusable)" -- The name of the weapon
